@@ -1,0 +1,55 @@
+# Keep the fallback copies on gh-pages in step with main. The browser version of the app
+# (index.html on gh-pages) loads files from raw.githubusercontent.com, and falls back to
+# these copies on networks that block that address.
+name: Sync files to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  # Pushes made by the daily live run don't trigger "push" workflows, so also run after it.
+  workflow_run:
+    workflows: ["Live model daily refresh"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-pages
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: main
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: pages
+      - name: Copy the files index.html lists
+        run: |
+          python3 - <<'PY'
+          import json, re, shutil
+          from pathlib import Path
+          html = Path("pages/index.html").read_text()
+          files = json.loads("[" + re.search(r"const FROM_MAIN = \[([\s\S]*?)\];", html).group(1) + "]")
+          for f in files:
+              dst = Path("pages") / f
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(Path("main") / f, dst)
+          print(f"Copied {len(files)} files")
+          PY
+      - name: Commit if anything changed
+        working-directory: pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git commit -m "Sync files from main"
+          git push origin HEAD:gh-pages
