@@ -171,7 +171,9 @@
       "src/negem/simulate.py"
     ];
     const files = {};
-    for (const path of FROM_MAIN) files[path] = { url: RAW + path };
+    // Cache-buster so no browser (e.g. Edge) runs a stale copy of app.py or the data.
+    const V = Date.now();
+    for (const path of FROM_MAIN) files[path] = { url: RAW + path + "?v=" + V };
 
     mount(
       {
