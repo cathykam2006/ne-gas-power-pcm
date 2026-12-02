@@ -95,8 +95,9 @@
   <script type="module">
     import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.12.3/build/stlite.js";
 
-    // Everything comes straight from the main branch, so the daily live run
-    // (.github/workflows/live-daily.yml) shows up here automatically.
+    // Files come straight from the main branch, so the daily live run
+    // (.github/workflows/live-daily.yml) shows up here automatically. Copies are kept on
+    // gh-pages as a fallback (.github/workflows/sync-pages.yml on main).
     // A file listed here must exist on main; add new ones when the app needs them.
     const RAW = "https://raw.githubusercontent.com/cathykam2006/ne-gas-power-pcm/main/";
     const FROM_MAIN = [
@@ -170,10 +171,22 @@
       "src/negem/report.py",
       "src/negem/simulate.py"
     ];
-    const files = {};
-    // Cache-buster so no browser (e.g. Edge) runs a stale copy of app.py or the data.
+    // Each file is fetched fresh from main. Some networks (e.g. work laptops) block
+    // raw.githubusercontent.com and return their own HTML page instead, so anything that
+    // fails or comes back as HTML falls back to the copy on this site (gh-pages).
     const V = Date.now();
-    for (const path of FROM_MAIN) files[path] = { url: RAW + path + "?v=" + V };
+    async function grab(url) {
+      const r = await fetch(url + "?v=" + V, { cache: "no-store" });
+      const type = r.headers.get("content-type") || "";
+      if (!r.ok || type.includes("text/html")) throw new Error("bad response for " + url);
+      return new Uint8Array(await r.arrayBuffer());
+    }
+    async function load(path) {
+      try { return await grab(RAW + path); }
+      catch (e) { return await grab("./" + path); }
+    }
+    const files = {};
+    await Promise.all(FROM_MAIN.map(async (path) => { files[path] = { data: await load(path) }; }));
 
     mount(
       {
