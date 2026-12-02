@@ -27,7 +27,105 @@ FUEL_COLORS = {"Nuclear": "#7b5ea7", "Natural gas": "#e07b39", "Oil": "#8c564b",
 PIPELINE_BCFD = 3.45
 REPORTED_2025 = {"lmp_da": 71.81, "lmp_rt": 65.89, "gas": 6.27}  # ISO-NE IMM 2025 annual results
 
-st.set_page_config(page_title="NE Gas-Electric Production Cost Model", page_icon="⚡", layout="wide")
+st.set_page_config(page_title="NE Gas-Electric Production Cost Model", page_icon=":material/bolt:", layout="wide")
+
+# ======================================================================================
+# Look and feel: ink-navy header, copper accent, IBM Plex type
+# ======================================================================================
+INK, INK_2, COPPER, COPPER_DK, LINE, PAPER, MUTED = "#0F1B2D", "#1C2B42", "#C2410C", "#9A3412", "#E3E7ED", "#F6F7F9", "#5B6573"
+st.markdown(f"""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+:root {{ --ink:{INK}; --ink2:{INK_2}; --cu:{COPPER}; --cu-dk:{COPPER_DK}; --line:{LINE}; --paper:{PAPER}; --muted:{MUTED}; }}
+html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp button, .stApp textarea,
+.stApp [data-testid="stMarkdownContainer"], .stApp h1, .stApp h2, .stApp h3, .stApp h4 {{
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }}
+.stApp [data-testid="stMainBlockContainer"] {{ padding-top: 4.5rem; max-width: 1360px; }}
+.stApp [data-testid="stCheckbox"] label p, .stApp [data-testid="stCheckbox"] label div {{ white-space: normal; overflow: visible; text-overflow: clip; }}
+
+/* Header */
+.hero {{ position: relative; background: linear-gradient(135deg, var(--ink) 0%, var(--ink2) 100%); color: #fff;
+  border-radius: 10px; padding: 30px 34px 26px; margin-bottom: 8px; overflow: hidden; }}
+.hero::after {{ content: ""; position: absolute; right: -60px; top: -60px; width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(194,65,12,.30) 0%, rgba(194,65,12,0) 70%); pointer-events: none; }}
+.hero .eb {{ font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #F7B48A; margin: 0 0 6px; }}
+.hero h1 {{ color: #fff !important; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.12; font-weight: 700;
+  letter-spacing: -.015em; margin: 0 0 10px; padding: 0; text-wrap: balance; }}
+.hero h1 [data-heading-text], .hero h1 span {{ color: #fff !important; }}
+.hero .lede {{ color: #D5DCE6; font-size: 16px; line-height: 1.6; max-width: 900px; margin: 0 0 18px; }}
+.hero .lede b {{ color: #fff; font-weight: 600; }}
+.hero .row {{ display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: relative; z-index: 1; }}
+.hero .chip {{ display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: #E6EBF2;
+  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 999px; padding: 6px 12px; line-height: 1.2; }}
+.hero .chip svg {{ width: 15px; height: 15px; flex: none; }}
+.hero .chip.live {{ background: rgba(34,197,94,.12); border-color: rgba(74,222,128,.45); color: #DCFCE7; }}
+.hero .dot {{ width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 0 0 rgba(74,222,128,.6);
+  animation: pulse 2.2s ease-out infinite; flex: none; }}
+@keyframes pulse {{ 0% {{ box-shadow: 0 0 0 0 rgba(74,222,128,.55); }} 70% {{ box-shadow: 0 0 0 8px rgba(74,222,128,0); }} 100% {{ box-shadow: 0 0 0 0 rgba(74,222,128,0); }} }}
+.hero .foot {{ display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between;
+  border-top: 1px solid rgba(255,255,255,.14); margin-top: 18px; padding-top: 14px; position: relative; z-index: 1; }}
+.hero .by {{ font-size: 13px; color: #AEB9C8; }} .hero .by b {{ color: #fff; font-weight: 600; }}
+.hero a.gh {{ display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px;
+  background: var(--cu); color: #fff !important; text-decoration: none !important; font-weight: 600; font-size: 14px;
+  transition: background .15s ease, transform .1s ease; }}
+.hero a.gh:hover {{ background: #DC4F12; }} .hero a.gh:active {{ transform: scale(.98); }}
+.hero a.gh:focus-visible {{ outline: 3px solid #F7B48A; outline-offset: 2px; }}
+.hero a.gh svg {{ width: 16px; height: 16px; }}
+
+/* Tabs: pinned while scrolling */
+.stApp [data-testid="stTabs"] [role="tablist"] {{ position: sticky; top: 3.75rem; z-index: 50; background: rgba(255,255,255,.96);
+  backdrop-filter: blur(6px); gap: 0; padding-top: 6px; border-bottom: 1px solid var(--line); }}
+.stApp [data-testid="stTabs"] [role="tab"] {{ min-height: 44px; padding: 0 7px; border-radius: 8px 8px 0 0; color: var(--muted); }}
+.stApp [data-testid="stTabs"] [role="tab"] p {{ font-size: 14px; font-weight: 500; }}
+.stApp [data-testid="stTabs"] [role="tab"]:hover {{ color: var(--ink); background: var(--paper); }}
+.stApp [data-testid="stTabs"] [role="tab"][aria-selected="true"] {{ color: var(--cu-dk); }}
+.stApp [data-testid="stTabs"] [role="tab"][aria-selected="true"] p {{ font-weight: 600; }}
+.stApp [data-baseweb="tab-highlight"] {{ background-color: var(--cu) !important; height: 3px; }}
+
+/* Section headings */
+.stApp h3 {{ color: var(--ink); font-weight: 600; letter-spacing: -.01em; padding-left: 12px;
+  border-left: 4px solid var(--cu); line-height: 1.25; margin-top: .6rem; font-size: 22px; }}
+.stApp h3 [data-heading-text] {{ color: var(--ink); }}
+
+/* Metric cards */
+.stApp [data-testid="stMetric"] {{ background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--ink);
+  border-radius: 8px; padding: 14px 16px 12px; min-height: 104px; box-shadow: 0 1px 2px rgba(15,27,45,.04); }}
+.stApp [data-testid="stMetricLabel"] p {{ font-size: 13px; font-weight: 500; color: var(--muted); line-height: 1.35; white-space: normal; }}
+.stApp [data-testid="stMetricValue"] {{ font-variant-numeric: tabular-nums;
+  font-size: clamp(18px, 1.3vw, 24px); font-weight: 600; color: var(--ink); line-height: 1.25; }}
+.stApp [data-testid="stMetricValue"] p {{ white-space: normal; overflow-wrap: anywhere; font-size: inherit; }}
+.stApp [data-testid="stMetricDelta"] div, .stApp [data-testid="stMetricDelta"] p {{ white-space: normal; overflow: visible; text-overflow: clip; }}
+.stApp [data-testid="stMetricDelta"] {{ height: auto; font-size: 13px; }}
+
+/* Tables, expanders, form */
+.stApp [data-testid="stDataFrame"], .stApp [data-testid="stTable"] {{ border-radius: 8px; }}
+.stApp [data-testid="stExpander"] details {{ border-radius: 8px; border-color: var(--line); }}
+.stApp [data-testid="stExpander"] summary {{ min-height: 44px; }}
+.stApp [data-testid="stForm"] {{ background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }}
+.stApp [data-testid="stForm"] [data-testid="stMarkdownContainer"] strong {{ color: var(--ink); font-size: 15px; }}
+.stApp [data-testid="stFormSubmitButton"] button {{ min-height: 46px; padding: 0 28px; font-weight: 600; border-radius: 8px; }}
+.stApp [data-testid="stCaptionContainer"] {{ color: var(--muted); }}
+.stApp a {{ color: var(--cu-dk); }}
+
+/* Sidebar */
+.stApp [data-testid="stSidebar"] {{ background: var(--paper); border-right: 1px solid var(--line); }}
+.stApp [data-testid="stSidebar"] h2 {{ font-size: 13px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }}
+.stApp [data-testid="stSidebar"] li {{ font-size: 14.5px; line-height: 1.5; margin-bottom: 4px; }}
+.stApp [data-testid="stSidebar"] li::marker {{ color: var(--cu); }}
+
+@media (max-width: 640px) {{
+  .stApp [data-testid="stMainBlockContainer"] {{ padding-top: 4.25rem; }}
+  .hero {{ padding: 22px 20px 20px; }} .hero .lede {{ font-size: 15px; }}
+  .hero .foot {{ flex-direction: column; align-items: stretch; }} .hero a.gh {{ justify-content: center; }}
+}}
+@media (prefers-reduced-motion: reduce) {{ .hero .dot {{ animation: none; }} .hero a.gh {{ transition: none; }} }}
+</style>
+""", unsafe_allow_html=True)
+
+
+def _ic(path: str) -> str:
+    return ("<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' "
+            f"stroke-linejoin='round' aria-hidden='true'>{path}</svg>")
 
 
 # ======================================================================================
@@ -116,12 +214,32 @@ def delta(name, col):
 # ======================================================================================
 # Header
 # ======================================================================================
-st.title("New England Gas-Electric Production Cost Model")
+_LIVE = live_files(_stamp())
+if _LIVE:
+    _live_chip = ("<span class='chip live'><span class='dot' aria-hidden='true'></span>Live model re-solved "
+                  f"{pd.Timestamp(_LIVE['meta']['run_date']):%b %-d, %Y}</span>")
+else:
+    _live_chip = "<span class='chip'>" + _ic("<circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/>") + "Live run refreshes every morning</span>"
+_CHIPS = [
+    (_ic("<path d='M4 20V10M10 20V4M16 20v-7M22 20H2'/>"), "Unit commitment & dispatch"),
+    (_ic("<path d='M12 3c2 3 5 5.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 1.5 1.5 2.5 3 2.5-1-2.5-1-5 0-7z'/>"), "Gas system solved inside"),
+    (_ic("<circle cx='6' cy='6' r='2.5'/><circle cx='18' cy='6' r='2.5'/><circle cx='12' cy='18' r='2.5'/><path d='M8 7.5l2.8 8.3M16 7.5l-2.8 8.3M8.5 6h7'/>"), "8 load zones · 4 interfaces"),
+    (_ic("<path d='M3 12h4l3-8 4 16 3-8h4'/>"), f"{len(META)} scenarios"),
+]
+_GH = _ic("<path d='M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-6.9a5.4 5.4 0 0 0-1.5-3.7 "
+          "5 5 0 0 0-.1-3.8s-1.2-.4-3.9 1.5a13.4 13.4 0 0 0-7 0C6.3 1.6 5.1 2 5.1 2a5 5 0 0 0-.1 3.8A5.4 5.4 0 0 0 3.5 9.5"
+          "c0 5.4 3.3 6.5 6.4 6.9a3.4 3.4 0 0 0-.9 2.6V22'/>")
 st.markdown(
-    "Chronological **unit commitment and economic dispatch** for ISO New England, co-optimized with the "
-    "**New England natural gas system** so the citygate gas price is solved inside the model. "
-    "An open-source implementation of the simulation logic used in PLEXOS and PROMOD, built in Python "
-    f"with the HiGHS solver. [Code and methodology on GitHub]({REPO})."
+    "<div class='hero'><p class='eb'>ISO New England · Gas–electric production cost model</p>"
+    "<h1>New England Gas-Electric Production Cost Model</h1>"
+    "<p class='lede'>Chronological <b>unit commitment and economic dispatch</b> for ISO New England, co-optimized "
+    "with the <b>New England natural gas system</b> so the citygate gas price is solved inside the model. An "
+    "open-source implementation of the simulation logic used in PLEXOS and PROMOD, built in Python with the HiGHS "
+    "solver.</p><div class='row'>" + _live_chip
+    + "".join(f"<span class='chip'>{i}{t}</span>" for i, t in _CHIPS)
+    + "</div><div class='foot'><span class='by'>Created by <b>Cathy Kam</b></span>"
+    f"<a class='gh' href='{REPO}' target='_blank' rel='noopener'>{_GH}Code and methodology on GitHub</a></div></div>",
+    unsafe_allow_html=True,
 )
 
 with st.sidebar:
@@ -139,8 +257,9 @@ with st.sidebar:
     st.markdown(f"[GitHub repository]({REPO})")
     st.caption("Built by Cathy Kam")
 
-tabs = st.tabs(["Overview", "Live (real data)", "Scenarios", "Cold snap", "Prices & network", "Asset economics",
-                "Run a scenario", "Methodology"])
+tabs = st.tabs([":material/dashboard: Overview", ":material/sensors: Live (real data)", ":material/stacked_bar_chart: Scenarios",
+                ":material/ac_unit: Cold snap", ":material/hub: Prices & network", ":material/payments: Asset economics",
+                ":material/tune: Run a scenario", ":material/menu_book: Methodology"])
 
 # ======================================================================================
 # Overview
