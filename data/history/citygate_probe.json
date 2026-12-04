@@ -1,0 +1,58 @@
+{
+ "https://www.eia.gov/electricity/wholesale/xls/archive/ice_electric-2025final.xlsx": {
+  "ok": true,
+  "sheets": {
+   "2025": {
+    "columns": [
+     "Price hub",
+     "Trade date",
+     "Delivery start date",
+     "Delivery \nend date",
+     "High price $/MWh",
+     "Low price $/MWh",
+     "Wtd avg price $/MWh",
+     "Change",
+     "Daily volume MWh",
+     "Number of trades",
+     "Number of counterparties"
+    ],
+    "hub_values": [],
+    "rows_seen": 400
+   }
+  }
+ },
+ "https://www.eia.gov/electricity/wholesale/xls/ice_electric-2026.xlsx": {
+  "ok": true,
+  "sheets": {
+   "2026": {
+    "columns": [
+     "Price hub",
+     "Trade date",
+     "Delivery start date",
+     "Delivery \nend date",
+     "High price $/MWh",
+     "Low price $/MWh",
+     "Wtd avg price $/MWh",
+     "Change",
+     "Daily volume MWh",
+     "Number of trades",
+     "Number of counterparties"
+    ],
+    "hub_values": [],
+    "rows_seen": 400
+   }
+  }
+ },
+ "https://www.eia.gov/electricity/wholesale/xls/archive/ice_natgas-2025final.xlsx": {
+  "ok": false,
+  "error": "ValueError: Excel file format cannot be determined, you must specify an engine manually."
+ },
+ "https://www.eia.gov/electricity/wholesale/xls/ice_natgas-2026.xlsx": {
+  "ok": false,
+  "error": "ValueError: Excel file format cannot be determined, you must specify an engine manually."
+ },
+ "https://www.eia.gov/electricity/wholesale/xls/archive/ice_ng-2025final.xlsx": {
+  "ok": false,
+  "error": "ValueError: Excel file format cannot be determined, you must specify an engine manually."
+ }
+}

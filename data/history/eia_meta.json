@@ -1,0 +1,59 @@
+{
+ "electricity/operating-generator-capacity": {
+  "data": [
+   "nameplate-capacity-mw",
+   "net-summer-capacity-mw",
+   "net-winter-capacity-mw",
+   "operating-year-month",
+   "planned-retirement-year-month",
+   "planned-derate-year-month",
+   "planned-derate-summer-cap-mw",
+   "planned-uprate-year-month",
+   "planned-uprate-summer-cap-mw",
+   "county",
+   "longitude",
+   "latitude"
+  ],
+  "facets": [
+   "stateid",
+   "sector",
+   "entityid",
+   "plantid",
+   "generatorid",
+   "unit",
+   "technology",
+   "energy_source_code",
+   "prime_mover_code",
+   "balancing_authority_code",
+   "status"
+  ],
+  "frequency": [
+   "monthly"
+  ],
+  "endPeriod": "2026-09"
+ },
+ "electricity/facility-fuel": {
+  "data": [
+   "generation",
+   "gross-generation",
+   "total-consumption",
+   "total-consumption-btu",
+   "consumption-for-eg",
+   "consumption-for-eg-btu",
+   "average-heat-content"
+  ],
+  "facets": [
+   "plantCode",
+   "fuel2002",
+   "fuelType",
+   "state",
+   "primeMover"
+  ],
+  "frequency": [
+   "monthly",
+   "quarterly",
+   "annual"
+  ],
+  "endPeriod": "2026-09"
+ }
+}

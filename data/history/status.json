@@ -1,0 +1,22 @@
+{
+ "load": {
+  "ok": true,
+  "secs": 115,
+  "at": "2026-12-04 17:27 UTC"
+ },
+ "prices": {
+  "ok": true,
+  "secs": 2,
+  "at": "2026-12-04 17:27 UTC"
+ },
+ "fleet": {
+  "ok": true,
+  "secs": 24,
+  "at": "2026-12-04 17:27 UTC"
+ },
+ "citygate": {
+  "ok": true,
+  "secs": 2,
+  "at": "2026-12-04 17:27 UTC"
+ }
+}
