@@ -1,56 +1,53 @@
 {
- "run_at": "2026-12-03 13:36 UTC",
- "run_date": "2026-12-03",
+ "run_at": "2026-12-04 05:57 UTC",
+ "run_date": "2026-12-04",
  "window": [
-  "2026-11-26",
-  "2026-12-09"
+  "2026-11-27",
+  "2026-12-10"
  ],
- "load_ratio": 0.9399,
- "oil_price": 29.61,
+ "load_ratio": 0.937,
+ "oil_price": 29.83,
  "metrics": {
   "hours": 168,
-  "hourly_mae": 8.2,
-  "hourly_bias": 6.23,
-  "hourly_corr": 0.555,
-  "daily_mae": 6.37,
-  "actual_avg": 40.92,
-  "load_mape_pct": 9.39,
-  "track_days_scored": 25,
-  "track_day_ahead_mae": 6.47
+  "hourly_mae": 6.82,
+  "hourly_bias": 4.97,
+  "hourly_corr": 0.648,
+  "daily_mae": 5.17,
+  "actual_avg": 40.36,
+  "load_mape_pct": 9.88,
+  "track_days_scored": 26,
+  "track_day_ahead_mae": 6.66
  },
  "sources": {
   "weather (Open-Meteo)": {
    "ok": true,
-   "at": "2026-12-03 13:33 UTC",
-   "last_ok": "2026-12-03 13:33 UTC"
+   "at": "2026-12-04 05:56 UTC",
+   "last_ok": "2026-12-04 05:56 UTC"
   },
   "ISO-NE day-ahead LMPs": {
    "ok": true,
-   "at": "2026-12-03 13:33 UTC",
-   "last_ok": "2026-12-03 13:33 UTC"
+   "at": "2026-12-04 05:56 UTC",
+   "last_ok": "2026-12-04 05:56 UTC"
   },
   "NYMEX Henry Hub futures": {
    "ok": true,
-   "at": "2026-12-03 13:33 UTC",
-   "last_ok": "2026-12-03 13:33 UTC"
+   "at": "2026-12-04 05:56 UTC",
+   "last_ok": "2026-12-04 05:56 UTC"
   },
   "ISO-NE load and fuel mix (EIA-930)": {
-   "ok": false,
-   "error": "HTTPError: 503 Server Error: Service Unavailable for url: https://api.eia.gov/v2/electricity/rto/region-data/data/?api_key=***&frequency=hourly&data%5B0%5D=value&start=2026-10-29T00&sort%5B0%5D%5Bcolumn%5D=period&sort%5B0%5D%5Bdirection%5D=asc&offset=0&length=5000&facets%5Brespondent%5D%5B%5D=ISNE&f",
-   "at": "2026-12-03 13:34 UTC",
-   "last_ok": "2026-12-02 09:07 UTC"
+   "ok": true,
+   "at": "2026-12-04 05:57 UTC",
+   "last_ok": "2026-12-04 05:57 UTC"
   },
   "Henry Hub spot (EIA)": {
-   "ok": false,
-   "error": "HTTPError: 503 Server Error: Service Unavailable for url: https://api.eia.gov/v2/natural-gas/pri/fut/data/?api_key=***&frequency=daily&data%5B0%5D=value&start=2026-08-05&sort%5B0%5D%5Bcolumn%5D=period&sort%5B0%5D%5Bdirection%5D=asc&offset=0&length=5000&facets%5Bseries%5D%5B%5D=RNGWHHD",
-   "at": "2026-12-03 13:35 UTC",
-   "last_ok": "2026-12-02 09:08 UTC"
+   "ok": true,
+   "at": "2026-12-04 05:57 UTC",
+   "last_ok": "2026-12-04 05:57 UTC"
   },
   "Heating oil / ULSD spot (EIA)": {
-   "ok": false,
-   "error": "HTTPError: 503 Server Error: Service Unavailable for url: https://api.eia.gov/v2/petroleum/pri/spt/data/?api_key=***&frequency=daily&data%5B0%5D=value&start=2026-08-05&sort%5B0%5D%5Bcolumn%5D=period&sort%5B0%5D%5Bdirection%5D=asc&offset=0&length=5000&facets%5Bseries%5D%5B%5D=EER_EPD2DXL0_PF4_Y35NY_D",
-   "at": "2026-12-03 13:36 UTC",
-   "last_ok": "2026-12-02 09:08 UTC"
+   "ok": true,
+   "at": "2026-12-04 05:57 UTC",
+   "last_ok": "2026-12-04 05:57 UTC"
   }
  }
 }
