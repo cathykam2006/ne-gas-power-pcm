@@ -1,11 +1,27 @@
 name,zone,type,mw
-Onshore Wind ME,ME,wind_on,1450
-Onshore Wind NH-VT,NH,wind_on,300
-Vineyard Wind 1,SEMA,wind_off,806
-Revolution Wind,RI,wind_off,704
-Utility Solar CT,CT,solar,700
-Utility Solar MA,WCMA,solar,1300
-Utility Solar ME,ME,solar,600
-Hydro North,NH,hydro,900
-Hydro ME,ME,hydro,500
-Hydro VT-WCMA,WCMA,hydro,400
+Hydro CT,CT,hydro,124.3
+Wind CT,CT,wind_on,5.0
+Hydro ME,ME,hydro,700.7
+Wind ME,ME,wind_on,1172.3
+Hydro NEMA,NEMA,hydro,38.6
+Wind NEMA,NEMA,wind_on,8.3
+Hydro NH,NH,hydro,516.5
+Wind NH,NH,wind_on,211.9
+Hydro RI,RI,hydro,4.3
+Block Island Wind Farm,RI,wind_off,29.3
+Wind RI,RI,wind_on,48.0
+Vineyard Wind 1,SEMA,wind_off,800.0
+Wind SEMA,SEMA,wind_on,23.5
+Hydro VT,VT,hydro,332.0
+Wind VT,VT,wind_on,150.0
+Hydro WCMA,WCMA,hydro,222.8
+Wind WCMA,WCMA,wind_on,67.1
+Solar CT,CT,solar,687.6
+Solar ME,ME,solar,933.4
+Solar NEMA,NEMA,solar,159.3
+Solar NH,NH,solar,8.4
+Solar RI,RI,solar,447.5
+Solar SEMA,SEMA,solar,446.1
+Solar VT,VT,solar,155.0
+Solar WCMA,WCMA,solar,852.6
+Revolution Wind,RI,wind_off,704.0

@@ -8,13 +8,31 @@ import numpy as np
 import pandas as pd
 
 from . import inputs as I
-from .model import solve_horizon, CO2_GAS, CO2_OIL
+from . import model as M
+from .model import solve_horizon, CO2_GAS, CO2_OIL, CO2_COAL
 
 LOOKAHEAD = 12
 
 
-def prepare(sc: I.Scenario) -> dict:
+def actual_daily_prices(year: int, n_days: int) -> tuple[np.ndarray, np.ndarray] | None:
+    """Daily Henry Hub spot and NY Harbor ULSD (+$2/MMBtu delivery) for `year`, weekends and
+    holidays carried forward from the last trading day."""
+    p = I.HIST / f"daily_prices_{year}.csv"
+    if not p.exists():
+        return None
+    d = pd.read_csv(p, parse_dates=["date"]).set_index("date").sort_index()
+    days = pd.date_range(f"{year}-01-01", periods=n_days, freq="D")
+    full = pd.date_range(d.index.min(), days[-1], freq="D")
+    d = d.reindex(full).ffill().reindex(days).bfill()
+    return d["hh_spot"].to_numpy(), d["ulsd_mmbtu"].to_numpy() + 2.0
+
+
+def prepare(sc: I.Scenario, weather_year=None) -> dict:
+    """Inputs for the study year. `weather_year` overrides the scenario's weather year
+    (used by the Monte Carlo draws)."""
     st = I.load_static(sc)
+    if weather_year is not None:
+        sc = I.Scenario(**{**sc.__dict__, "weather_year": weather_year})
     w = I.build_weather(sc)
     load = I.build_load(sc, w, st["zones"])
     pv = I.solar_profile(w)
@@ -25,14 +43,18 @@ def prepare(sc: I.Scenario) -> dict:
     hh_daily = np.array(sc.hh_monthly)[w["month"].values[::24] - 1]
     # Cold snaps also tighten Henry Hub (freeze-offs) - modest national pass-through
     hh_daily = hh_daily + 0.04 * np.clip(hdd_daily - 45, 0, None)
+    oil_daily = np.full(len(hh_daily), sc.oil_price)
+    act = actual_daily_prices(sc.actuals, len(hh_daily)) if sc.actuals else None
+    if act is not None:                                   # backcast: the year's actual prices
+        hh_daily, oil_daily = act
     ldc = I.ldc_demand_bcfd(tmean_daily) * I.MMBTU_PER_BCF
     nyb = sc.ny_basis + 0.12 * np.clip(hdd_daily - 25, 0, None)
     hh_h = np.repeat(hh_daily, 24)
     nyb_h = np.repeat(nyb, 24)
     imp_offer = {"HQ Phase II": np.full(I.HOURS, 22.0), "Highgate": np.full(I.HOURS, 24.0),
                  "New Brunswick": 8.0 * (hh_h + 2.5) + 3,
-                 "NYISO": 7.4 * (hh_h + nyb_h) + 6}
-    exp_bid = {"NYISO": 7.0 * (hh_h + nyb_h) - 6}
+                 "NYISO": 7.4 * (hh_h + nyb_h + CO2_GAS * sc.co2_price) + 6}
+    exp_bid = {"NYISO": 7.0 * (hh_h + nyb_h + CO2_GAS * sc.co2_price) - 6}
     hq = I.hq_availability(month, sc.hq_mult)
     imp_avail = {"HQ Phase II": hq, "Highgate": hq, "New Brunswick": np.full(I.HOURS, 0.8),
                  "NYISO": np.ones(I.HOURS)}
@@ -42,8 +64,8 @@ def prepare(sc: I.Scenario) -> dict:
     nuc["Millstone 2"][24 * 280:24 * 308] = 0
     nuc["Millstone 3"][24 * 120:24 * 148] = 0
     return dict(sc=sc, st=st, w=w, load=load, pv=pv, wind=wind, hdd=hdd_daily, hh=hh_daily,
-                ldc=ldc, imp_offer=imp_offer, exp_bid=exp_bid, imp_avail=imp_avail, nuc=nuc,
-                hydro_cf=I.hydro_budget(month))
+                oil=oil_daily, ldc=ldc, imp_offer=imp_offer, exp_bid=exp_bid, imp_avail=imp_avail,
+                nuc=nuc, hydro_cf=I.hydro_budget(month, sc.hydro_scale))
 
 
 def _slice(arr, a, b):
@@ -82,6 +104,7 @@ def run(sc: I.Scenario, days: int = 365, start_day: int = 0, verbose=True, D: di
         b = a + H
         dd1 = min(d + 1, ndays - 1)
         winter = lambda dd: (D["w"]["month"].values[24 * dd] in (11, 12, 1, 2, 3))
+        sc = D["sc"]
         ts = dict(
             load={z: _slice(D["load"][z].values, a, b) for z in Z},
             solar=_slice(D["pv"], a, b),
@@ -96,8 +119,21 @@ def run(sc: I.Scenario, days: int = 365, start_day: int = 0, verbose=True, D: di
                        I.gas_supply_steps(sc, D["hh"][dd1], winter(dd1))],
             ldc_mmbtu=[D["ldc"][d], D["ldc"][dd1]],
         )
-        px = dict(oil=sc.oil_price, co2=sc.co2_price)
-        R = solve_horizon(st, ts, state, px, H)
+        ts["summer"] = np.isin(_slice(D["w"]["month"].values, a, b), [6, 7, 8, 9])
+        if "unit_avail" in D:
+            ts["unit_avail"] = {k: _slice(v, a, b) for k, v in D["unit_avail"].items()}
+        px = dict(oil=float(D["oil"][d]) if "oil" in D else sc.oil_price, co2=sc.co2_price,
+                  coal=sc.coal_price)
+        try:
+            R = solve_horizon(st, ts, state, px, H)
+        except RuntimeError:
+            # rare: the carried-over min up/down history conflicts with today's outages or
+            # limits. Drop the history (not the unit states) and re-solve the day.
+            if verbose:
+                print(f"  [{sc.name}] day {d}: infeasible with carried history, re-solving without it")
+            state["s_hist"] = [np.zeros(24) for _ in range(G)]
+            state["sd_hist"] = [np.zeros(24) for _ in range(G)]
+            R = solve_horizon(st, ts, state, px, H)
         x, dual = R["x"], R["dual"]
 
         # ---------- extract committed day (first 24 h) ----------
@@ -118,7 +154,7 @@ def run(sc: I.Scenario, days: int = 365, start_day: int = 0, verbose=True, D: di
             u = fleet.loc[g]
             for m, pv_ in un["p_mode"].items():
                 p = x[pv_[h]]
-                key = {"nuc": "Nuclear", "bio": "Biomass/Refuse"}.get(m)
+                key = {"nuc": "Nuclear", "bio": "Biomass/Refuse", "coal": "Coal"}.get(m)
                 if key is None:
                     key = ("Gas " + un["tech"]) if m == "gas" else "Oil"
                 gen_by[key] = gen_by.get(key, 0) + p
@@ -133,13 +169,22 @@ def run(sc: I.Scenario, days: int = 365, start_day: int = 0, verbose=True, D: di
                     unit_rows.append((d, u["name"], u.tech, u.zone, m, p.sum(),
                                       fuel.sum(), (p * rec[f"lmp_{u.zone}"]).sum()))
                 else:
-                    unit_rows.append((d, u["name"], u.tech, u.zone, m, p.sum(), 0.0,
+                    fuel = p * u.hr_fl if m == "coal" else np.zeros(24)
+                    co2 += fuel * CO2_COAL
+                    unit_rows.append((d, u["name"], u.tech, u.zone, m, p.sum(), fuel.sum(),
                                       (p * rec[f"lmp_{u.zone}"]).sum()))
+            # reserve provision paid at the reserve-constraint shadow price
+            if "r_on" in un:
+                rmw = x[un["r_on"][h]] + (x[un["r_off"][h]] if un["r_off"] is not None else 0)
+                unit_rows.append((d, u["name"], u.tech, u.zone, "reserve", 0.0, 0.0,
+                                  float((rmw * rec["res_price"]).sum())))
             # state carry
             if "U" in un:
                 Ut = sum(x[un["U"][m][23]] for m in un["U"])
                 Pt = sum(x[un["p_mode"][m][23]] for m in un["p_mode"])
-                state["U"][g] = round(Ut)
+                # integer groups carry a whole number; continuously committed ones (peakers,
+                # small groups) carry the exact value, so rounding cannot break min up/down
+                state["U"][g] = round(Ut) if M.COMMIT_INTEGER(u) else min(Ut, float(u["count"]))
                 state["P"][g] = Pt
                 state["s_hist"][g] = x[un["s"][h]]
                 state["sd_hist"][g] = x[un["sd"][h]]
@@ -162,8 +207,12 @@ def run(sc: I.Scenario, days: int = 365, start_day: int = 0, verbose=True, D: di
             gen_by[f"Imports {tie}"] = x[xi[h]] - (x[e[h]] if e is not None else 0)
         for k, v in gen_by.items():
             rec[f"gen_{k}"] = v
-        for l, f in R["flows"].items():
-            rec[f"flow_{l}"] = x[f[h]]
+        loss_tot = np.zeros(24)
+        for l, (fwd, rev, slopes) in R["loss_terms"].items():
+            fp, fn = x[fwd[:, h]], x[rev[:, h]]
+            rec[f"flow_{l}"] = fp.sum(0) - fn.sum(0)
+            loss_tot += (np.asarray(slopes)[:, None] * (fp + fn)).sum(0)
+        rec["losses_mw"] = loss_tot
         for name, rows in R["if_rows"].items():
             rec[f"ifprice_{name}"] = -dual[np.array(rows)[h]]
         rec["co2_tons"] = co2
@@ -173,6 +222,7 @@ def run(sc: I.Scenario, days: int = 365, start_day: int = 0, verbose=True, D: di
         y0 = x[R["gas_y"][0]]
         steps = ts["gas_steps"][0]
         daily.append(dict(day=d, date=D["w"].index[a].date(), hdd=D["hdd"][d], hh=D["hh"][d],
+                          oil_price=px["oil"], losses_mwh=float(rec["losses_mw"].sum()),
                           gas_price=gas_px, ldc_bcf=D["ldc"][d] / I.MMBTU_PER_BCF,
                           power_burn_bcf=gas_burn_d / I.MMBTU_PER_BCF,
                           pipeline_util=y0[:6].sum()

@@ -28,10 +28,21 @@ class Row(dict):
 CO2_GAS = 0.0585   # short tons CO2 / MMBtu
 CO2_OIL = 0.0805
 CO2_BIO = 0.0      # treated as biogenic / RGGI-exempt
+CO2_COAL = 0.1028  # bituminous coal
 VOLL = 5000.0      # $/MWh unserved energy
 RCPF = 1000.0      # $/MWh reserve shortage
 RES_REQ = 2300.0   # MW, 30-min operating reserve
 OIL_DERATE = 0.95
+LOSS_SEGS = 3       # piecewise-linear segments per flow direction for transmission losses
+FLOW_TIE = 0.01     # $/MWh on flow segments: rules out loop flows that only burn losses
+
+
+def COMMIT_INTEGER(u) -> bool:
+    """Integer commitment for units whose on/off decision matters to the schedule. Quick-start
+    peakers (1 h min up/down, small start costs) and groups under 50 MW are committed
+    continuously, the usual linearization in production cost models; it keeps each daily MIP
+    small enough to solve in seconds."""
+    return not (u["tech"] == "CT" or u["pmax"] * u["count"] < 50)
 
 
 def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
@@ -55,15 +66,18 @@ def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
         z = zi[u.zone]
         N = int(u["count"])
         rec = {"g": g, "name": u["name"], "tech": u.tech, "zone": u.zone}
-        if u.tech in ("NUC", "BIO"):
-            avail = ts["nuc_avail"][u["name"]] if u.tech == "NUC" else np.ones(H)
-            cap = u.pmax_eff * N * avail
+        if u.tech in ("NUC", "BIO", "COAL"):
+            avail = ts["nuc_avail"].get(u["name"], np.ones(H)) if u.tech == "NUC" else np.ones(H)
+            if u["name"] in ts.get("unit_avail", {}):          # Monte Carlo forced outages
+                avail = avail * ts["unit_avail"][u["name"]] / N
+            cap = u.pmax_eff * N * avail * np.where(ts.get("summer", np.zeros(H, bool)),
+                                                    float(u.get("summer_mult", 1.0) or 1.0), 1.0)
             lo = 0.92 * cap if u.tech == "NUC" else 0.0
-            fuel_px = 0.65 if u.tech == "NUC" else 2.5
+            fuel_px = {"NUC": 0.65, "BIO": 2.5, "COAL": px.get("coal", 4.5) + px["co2"] * CO2_COAL}[u.tech]
             p = lp.var(H, lb=lo, ub=cap, cost=u.vom + fuel_px * u.hr_fl)
             for t in T:
                 inj[z][t].append((int(p[t]), 1.0))
-            rec["p_mode"] = {"nuc" if u.tech == "NUC" else "bio": p}
+            rec["p_mode"] = {{"NUC": "nuc", "BIO": "bio", "COAL": "coal"}[u.tech]: p}
             units.append(rec)
             continue
 
@@ -73,9 +87,12 @@ def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
         if u.oil_capable:
             modes.append("oil")
         U, P = {}, {}
+        A = ts.get("unit_avail", {}).get(u["name"], np.full(H, float(N)))  # units not on forced outage
+        # hot-weather derate: EIA-860M summer / winter net capacity, applied June-September
+        cm = np.where(ts.get("summer", np.zeros(H, bool)), float(u.get("summer_mult", 1.0) or 1.0), 1.0)
         for m in modes:
             pmax_m = u.pmax_eff * (OIL_DERATE if (m == "oil" and u.fuel == "gas") else 1.0)
-            U[m] = lp.var(H, lb=0, ub=N, integer=True)
+            U[m] = lp.var(H, lb=0, ub=N, integer=COMMIT_INTEGER(u))
             P[m] = lp.var(H, lb=0, ub=pmax_m * N, cost=u.vom)
             fuel_cost_nl = 0.0
             if m == "oil":
@@ -91,7 +108,7 @@ def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
                     gas_burn_terms[day_of[t]] += [(U[m][t], u.nl_fuel), (P[m][t], u.ihr)]
             for t in T:
                 lp.con([(P[m][t], 1.0), (U[m][t], -u.pmin)], lo=0)          # Pmin
-                lp.con([(P[m][t], 1.0), (U[m][t], -pmax_m)], hi=0)          # Pmax (per mode)
+                lp.con([(P[m][t], 1.0), (U[m][t], -pmax_m * cm[t])], hi=0)  # Pmax (per mode)
             del fuel_cost_nl
         s = lp.var(H, cost=u.start_cost)
         sd = lp.var(H)
@@ -102,7 +119,7 @@ def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
         for t in T:
             Ut = [(U[m][t], 1.0) for m in modes]
             Pt = [(P[m][t], 1.0) for m in modes]
-            lp.con(Ut, hi=N)
+            lp.con(Ut, hi=float(A[t]))
             # commitment transition
             if t == 0:
                 lp.con(Ut + [(s[t], -1), (sd[t], 1)], lo=Up, hi=Up)
@@ -110,13 +127,13 @@ def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
                 Ut1 = [(U[m][t - 1], -1.0) for m in modes]
                 lp.con(Ut + Ut1 + [(s[t], -1), (sd[t], 1)], lo=0, hi=0)
             # capacity incl. reserve headroom (use full-capacity mode as reference)
-            pm = [(U[m][t], -(u.pmax_eff * (OIL_DERATE if (m == "oil" and u.fuel == "gas") else 1)))
+            pm = [(U[m][t], -(u.pmax_eff * cm[t] * (OIL_DERATE if (m == "oil" and u.fuel == "gas") else 1)))
                   for m in modes]
             lp.con(Pt + [(r_on[t], 1.0)] + pm, hi=0)
             lp.con([(r_on[t], 1.0)] + [(U[m][t], -0.5 * u.ramp_frac * u.pmax) for m in modes], hi=0)
             if r_off is not None:
                 lp.con([(r_off[t], 1.0)] + [(U[m][t], u.pmax_eff) for m in modes],
-                       hi=u.pmax_eff * N)
+                       hi=u.pmax_eff * float(A[t]))
                 res_terms[t].append((r_off[t], 1.0))
             res_terms[t].append((r_on[t], 1.0))
             # ramping
@@ -135,7 +152,8 @@ def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
             if MU > 1:
                 win = [(s[tau], 1.0) for tau in range(max(0, t - MU + 1), t + 1)]
                 hist = hs[len(hs) - max(0, MU - 1 - t):] if t < MU - 1 else []
-                lp.con(win + [(U[m][t], -1.0) for m in modes], hi=-float(np.sum(hist)))
+                # a forced outage may cut a unit's minimum run short: slack = units on outage
+                lp.con(win + [(U[m][t], -1.0) for m in modes], hi=-float(np.sum(hist)) + N - float(A[t]))
             if MD > 1:
                 win = [(sd[tau], 1.0) for tau in range(max(0, t - MD + 1), t + 1)]
                 hist = hsd[len(hsd) - max(0, MD - 1 - t):] if t < MD - 1 else []
@@ -151,7 +169,7 @@ def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
         if u.tech == "CT":
             for m in modes:
                 fast_start += list(U[m])
-        rec.update(U=U, p_mode=P, s=s, sd=sd)
+        rec.update(U=U, p_mode=P, s=s, sd=sd, r_on=r_on, r_off=r_off)
         units.append(rec)
 
     # ---------------- renewables & hydro ----------------
@@ -205,17 +223,35 @@ def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
         imp_vars.append((im.tie, x, e))
 
     # ---------------- network ----------------
-    flows = {}
+    # Each link's flow is split into forward and reverse parts, each in LOSS_SEGS equal
+    # segments. Losses are quadratic in flow (loss = a * f^2 / limit, `a` = loss share at the
+    # limit), linearized piecewise: segment k loses a*(2k-1)/LOSS_SEGS per MW. Half the loss is
+    # charged to each end, so zonal LMP duals carry a marginal-loss component as ISO-NE's do.
+    flows, loss_terms = {}, {}
     for l in map(Row, lines.to_dict("records")):
-        f = lp.var(H, lb=-l.limit_mw, ub=l.limit_mw)
-        flows[l.link] = f
+        a = float(l.get("loss_at_limit", 0.0) or 0.0)
+        seg = l.limit_mw / LOSS_SEGS
+        fwd = lp.var((LOSS_SEGS, H), ub=seg, cost=FLOW_TIE)
+        rev = lp.var((LOSS_SEGS, H), ub=seg, cost=FLOW_TIE)
+        slopes = [a * (2 * k + 1) / LOSS_SEGS for k in range(LOSS_SEGS)]
+        flows[l.link] = (fwd, rev)
+        loss_terms[l.link] = (fwd, rev, slopes)
         for t in T:
-            inj[zi[l["from"]]][t].append((f[t], -1.0))
-            inj[zi[l["to"]]][t].append((f[t], 1.0))
+            net = [(fwd[k, t], 1.0) for k in range(LOSS_SEGS)] + [(rev[k, t], -1.0) for k in range(LOSS_SEGS)]
+            loss = ([(fwd[k, t], 0.5 * slopes[k]) for k in range(LOSS_SEGS)]
+                    + [(rev[k, t], 0.5 * slopes[k]) for k in range(LOSS_SEGS)])
+            inj[zi[l["from"]]][t] += [(v, -c) for v, c in net] + [(v, -c) for v, c in loss]
+            inj[zi[l["to"]]][t] += net + [(v, -c) for v, c in loss]
     if_rows = {}
     for it in map(Row, ifs.to_dict("records")):
-        if_rows[it.interface] = [lp.con([(flows[k][t], c) for k, c in it.terms.items()],
-                                        hi=it.limit_mw) for t in T]
+        rows = []
+        for t in T:
+            terms = []
+            for k, c in it.terms.items():
+                fwd, rev = flows[k]
+                terms += [(fwd[:, t], c), (rev[:, t], -c)]
+            rows.append(lp.con(terms, hi=it.limit_mw))
+        if_rows[it.interface] = rows
 
     # ---------------- zonal balance ----------------
     uns = lp.var((len(Z), H), cost=VOLL)
@@ -252,6 +288,6 @@ def solve_horizon(st: dict, ts: dict, state: dict, px: dict, H: int) -> dict:
     x, dual = lp.solve_lp_fixed(x_mip, relax=fast_start)
 
     return dict(x=x, dual=dual, units=units, ren=ren_vars, sto=sto_vars, imp=imp_vars,
-                flows=flows, if_rows=if_rows, bal=bal, uns=uns, dump=dump,
+                flows=flows, loss_terms=loss_terms, if_rows=if_rows, bal=bal, uns=uns, dump=dump,
                 res_rows=res_rows, rshort=rshort, gas_rows=gas_rows, gas_y=gas_y,
                 obj=obj, zones=Z)

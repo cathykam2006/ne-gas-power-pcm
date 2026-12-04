@@ -45,7 +45,13 @@ def fetch_weather_years(first: int = FIRST_WX_YEAR, last: int = LAST_YEAR) -> No
     pts = LD.STATIONS + LD.WIND_SITES
     share = _zone_shares()
     out = []
+    part = HIST / "weather_parts"
+    part.mkdir(parents=True, exist_ok=True)
     for yr in range(first, last + 1):
+        f = part / f"{yr}.csv.gz"
+        if f.exists():                              # resume: years already fetched are kept
+            out.append(pd.read_csv(f, index_col=0, parse_dates=True))
+            continue
         params = {"latitude": ",".join(str(p[2]) for p in pts),
                   "longitude": ",".join(str(p[3]) for p in pts),
                   "start_date": f"{yr}-01-01", "end_date": f"{yr}-12-31",
@@ -76,12 +82,15 @@ def fetch_weather_years(first: int = FIRST_WX_YEAR, last: int = LAST_YEAR) -> No
                            "ws_on": frames["wind_on"]["ws"].round(2),
                            "ws_off": frames["wind_off"]["ws"].round(2)})
         out.append(df)
+        df.to_csv(f, compression="gzip")
         print(f"    weather {yr}: {len(df)} hours, mean {df['temp_f'].mean():.1f} F")
         time.sleep(25)
     wx = pd.concat(out)
     wx.index.name = "time"
     HIST.mkdir(parents=True, exist_ok=True)
     wx.to_csv(HIST / "weather_hourly.csv.gz", compression="gzip")
+    import shutil
+    shutil.rmtree(part, ignore_errors=True)        # complete: the per-year pieces are no longer needed
 
 
 # ------------------------------------------------------------------------------------------
