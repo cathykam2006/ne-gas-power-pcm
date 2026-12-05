@@ -1,0 +1,126 @@
+{
+ "hours_scored": 8759,
+ "hub_simple_avg_model": 59.8,
+ "hub_simple_avg_actual": 67.86,
+ "hub_load_wtd_model": 63.92,
+ "hub_load_wtd_actual": 75.1,
+ "hourly_mae": 17.6,
+ "hourly_bias": -8.06,
+ "hourly_corr": 0.8,
+ "daily_mae": 14.62,
+ "daily_corr": 0.867,
+ "gas_by_season": [
+  {
+   "season": "Winter (Dec 2024-Feb 2025)",
+   "model": 14.68,
+   "imm_reported": 13.58
+  },
+  {
+   "season": "Spring (Mar-May)",
+   "model": 4.4,
+   "imm_reported": 3.4
+  },
+  {
+   "season": "Summer (Jun-Aug)",
+   "model": 3.2,
+   "imm_reported": 3.29
+  },
+  {
+   "season": "Fall (Sep-Nov)",
+   "model": 4.11,
+   "imm_reported": 3.07
+  }
+ ],
+ "gas_annual_model": 6.54,
+ "gas_annual_imm": 6.27,
+ "zone_minus_hub": [
+  {
+   "zone": "ME",
+   "model": -1.34,
+   "actual": -1.82
+  },
+  {
+   "zone": "NH",
+   "model": -0.45,
+   "actual": 0.51
+  },
+  {
+   "zone": "VT",
+   "model": 0.41,
+   "actual": 0.11
+  },
+  {
+   "zone": "CT",
+   "model": -0.3,
+   "actual": -1.87
+  },
+  {
+   "zone": "RI",
+   "model": 0.26,
+   "actual": -0.33
+  },
+  {
+   "zone": "SEMA",
+   "model": 0.51,
+   "actual": 0.52
+  },
+  {
+   "zone": "WCMA",
+   "model": 0.19,
+   "actual": 0.06
+  },
+  {
+   "zone": "NEMA",
+   "model": 0.55,
+   "actual": 0.81
+  }
+ ],
+ "generation_by_fuel": [
+  {
+   "fuel": "Natural gas",
+   "model_twh": 59.82,
+   "actual_twh": 60.09
+  },
+  {
+   "fuel": "Nuclear",
+   "model_twh": 26.33,
+   "actual_twh": 27.46
+  },
+  {
+   "fuel": "Oil",
+   "model_twh": 0.34,
+   "actual_twh": 1.23
+  },
+  {
+   "fuel": "Coal",
+   "model_twh": 0.19,
+   "actual_twh": 0.28
+  },
+  {
+   "fuel": "Hydro",
+   "model_twh": 5.86,
+   "actual_twh": 5.12
+  },
+  {
+   "fuel": "Wind",
+   "model_twh": 5.22,
+   "actual_twh": 4.53
+  },
+  {
+   "fuel": "Solar",
+   "model_twh": 1.95,
+   "actual_twh": 1.58
+  },
+  {
+   "fuel": "Biomass/Refuse",
+   "model_twh": 4.27,
+   "actual_twh": 4.74
+  },
+  {
+   "fuel": "Net imports",
+   "model_twh": 11.82,
+   "actual_twh": 10.27
+  }
+ ],
+ "load_twh": 115.29
+}
