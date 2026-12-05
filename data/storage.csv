@@ -1,6 +1,10 @@
 name,zone,mw,mwh,rte
-Northfield Mountain,WCMA,1168,8500,0.75
-Bear Swamp,WCMA,600,3600,0.75
-Batteries SEMA,SEMA,450,900,0.86
-Batteries NEMA,NEMA,300,600,0.86
-Batteries CT,CT,450,900,0.86
+Bear Swamp,WCMA,666.0,3996.0,0.75
+Northfield Mountain,WCMA,1168.0,8526.0,0.75
+Rocky River (CT),CT,29.0,174.0,0.75
+Batteries ME,ME,237.3,475.0,0.86
+Batteries NEMA,NEMA,51.6,103.0,0.86
+Batteries NH,NH,14.0,28.0,0.86
+Batteries SEMA,SEMA,507.0,1014.0,0.86
+Batteries VT,VT,20.9,42.0,0.86
+Batteries WCMA,WCMA,177.7,355.0,0.86

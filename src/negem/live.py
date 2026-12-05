@@ -25,7 +25,9 @@ import numpy as np
 import pandas as pd
 
 from . import inputs as I
+from . import loadmodel as LM
 from . import simulate as S
+from .model import CO2_GAS
 from .live_data import LIVE, STATIONS, TZ
 
 OUT = Path(__file__).resolve().parents[2] / "results" / "live"
@@ -41,12 +43,7 @@ def _read(name: str, **kw) -> pd.DataFrame | None:
     return pd.read_csv(p, **kw) if p.exists() else None
 
 
-def wind_cf(v: np.ndarray, rated: float, losses: float) -> np.ndarray:
-    """Generic turbine power curve: cut-in 3 m/s, rated speed, cut-out 25 m/s; less losses."""
-    v = np.nan_to_num(v)
-    cf = np.clip((v - 3.0) / (rated - 3.0), 0, 1) ** 3
-    cf[v >= 25] = 0
-    return cf * (1 - losses)
+wind_cf = I.wind_cf      # generic turbine power curve, shared with the study-year inputs
 
 
 def weather_frame(idx: pd.DatetimeIndex, zones: pd.DataFrame) -> pd.DataFrame:
@@ -84,10 +81,17 @@ def prepare_live(sc: I.Scenario, start: pd.Timestamp, days: int) -> tuple[dict, 
     wind = {"wind_on": wind_cf(wx["ws_on"].values, 12.0, 0.20),
             "wind_off": wind_cf(wx["ws_off"].values, 11.5, 0.10)}
 
-    # --- load: model from temperature, bias-corrected to actual ISO-NE demand
-    k = I.load_scale(sc, zones)
-    btm = zones["btm_solar_mw"].sum()
-    model_sys = I.gross_load_shape(sc, w) * k - btm * pv
+    # --- load: the load model fitted to ISO-NE demand (loadmodel.py), bias-corrected to the
+    # last 30 days of actual demand
+    LMd = LM.load_model() if LM.COEF_FILE.exists() else None
+
+    def _model_load(ix, temp, ghi):
+        if LMd is not None:
+            return LM.predict(LMd, ix, temp, ghi)
+        ww = pd.DataFrame({"temp": temp, "hod": ix.hour, "dow": ix.dayofweek}, index=ix)
+        return I.gross_load_shape(sc, ww) * I.load_scale(sc, zones) - zones["btm_solar_mw"].sum() * np.clip(ghi / 920, 0, 1.05)
+
+    model_sys = _model_load(idx, w["temp"].to_numpy(), wx["ghi"].to_numpy())
     act = _read("isone_load.csv")
     actual = pd.Series(np.nan, index=idx)
     ratio = 1.0
@@ -100,9 +104,7 @@ def prepare_live(sc: I.Scenario, start: pd.Timestamp, days: int) -> tuple[dict, 
                               periods=30 * 24, freq="h")
         try:
             wx30 = weather_frame(idx30, zones)
-            w30 = pd.DataFrame({"temp": wx30["temp"].values, "hod": idx30.hour, "dow": idx30.dayofweek}, index=idx30)
-            m30 = pd.Series(I.gross_load_shape(sc, w30) * k - btm * np.clip(wx30["ghi"].values / 920, 0, 1.05),
-                            index=idx30)
+            m30 = pd.Series(_model_load(idx30, wx30["temp"].to_numpy(), wx30["ghi"].to_numpy()), index=idx30)
             both = pd.concat([m30, a.reindex(idx30)], axis=1).dropna()
             if len(both) > 24 * 5:
                 ratio = float(both.iloc[:, 1].sum() / both.iloc[:, 0].sum())
@@ -137,11 +139,11 @@ def prepare_live(sc: I.Scenario, start: pd.Timestamp, days: int) -> tuple[dict, 
     hq = I.hq_availability(w["month"].values, sc.hq_mult)
     D = dict(sc=sc, st=st, w=w, load=load, pv=pv, wind=wind, hdd=hdd, hh=hh_daily, ldc=ldc,
              imp_offer={"HQ Phase II": np.full(n, 22.0), "Highgate": np.full(n, 24.0),
-                        "New Brunswick": 8.0 * (hh_h + 2.5) + 3, "NYISO": 7.4 * (hh_h + nyb_h) + 6},
-             exp_bid={"NYISO": 7.0 * (hh_h + nyb_h) - 6},
+                        "New Brunswick": 8.0 * (hh_h + 2.5) + 3, "NYISO": 7.4 * (hh_h + nyb_h + CO2_GAS * sc.co2_price) + 6},
+             exp_bid={"NYISO": 7.0 * (hh_h + nyb_h + CO2_GAS * sc.co2_price) - 6},
              imp_avail={"HQ Phase II": hq, "Highgate": hq, "New Brunswick": np.full(n, 0.8), "NYISO": np.ones(n)},
              nuc={k_: np.ones(n) for k_ in ["Seabrook", "Millstone 2", "Millstone 3"]},
-             hydro_cf=I.hydro_budget(w["month"].values), load_ratio=ratio)
+             hydro_cf=I.hydro_budget(w["month"].values, sc.hydro_scale), load_ratio=ratio)
     inputs = pd.DataFrame({"temp_f": w["temp"].values, "weather": wx["src"].values,
                            "load_actual_mw": actual.values, "load_model_mw": model_adj,
                            "solar_cf": pv, "wind_on_cf": wind["wind_on"], "wind_off_cf": wind["wind_off"],

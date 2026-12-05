@@ -21,11 +21,11 @@ from negem.report import FUEL_GROUPS, ZONES  # noqa: E402
 
 RES = ROOT / "results"
 REPO = "https://github.com/cathykam2006/ne-gas-power-pcm"
-FUEL_COLORS = {"Nuclear": "#7b5ea7", "Natural gas": "#e07b39", "Oil": "#8c564b", "Hydro": "#3a7dc1",
+FUEL_COLORS = {"Nuclear": "#7b5ea7", "Natural gas": "#e07b39", "Oil": "#8c564b", "Coal": "#3b3b3b", "Hydro": "#3a7dc1",
                "Wind": "#4bb3a5", "Solar": "#f2c14e", "Biomass/Refuse": "#6b8e23",
                "Net imports": "#9aa5b1", "Storage (net)": "#d16ba5"}
 PIPELINE_BCFD = 3.45
-REPORTED_2025 = {"lmp_da": 71.81, "lmp_rt": 65.89, "gas": 6.27}  # ISO-NE IMM 2025 annual results
+REPORTED_2025 = {"lmp_da": 71.81, "lmp_da_lw": 78.44, "lmp_rt": 65.89, "gas": 6.27}  # ISO-NE IMM 2025 Annual Markets Report
 
 st.set_page_config(page_title="NE Gas-Electric Production Cost Model", page_icon=":material/bolt:", layout="wide")
 
@@ -164,6 +164,23 @@ def margins(name: str) -> pd.DataFrame:
     return pd.read_csv(RES / name / "unit_margins.csv")
 
 
+@st.cache_data
+def scorecard() -> dict | None:
+    import json
+    p = RES / "backcast_2025" / "scorecard.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+@st.cache_data
+def mc_files() -> dict | None:
+    import json
+    f = RES / "monte_carlo"
+    if not (f / "draws_winter.csv").exists():
+        return None
+    return {"draws": pd.read_csv(f / "draws_winter.csv"), "summary": pd.read_csv(f / "summary_winter.csv"),
+            "meta": json.loads((f / "meta_winter.json").read_text())}
+
+
 LIVE_RES = RES / "live"
 LIVE_DATA = ROOT / "data" / "live"
 
@@ -246,20 +263,22 @@ with st.sidebar:
     st.header("About the model")
     st.markdown(
         "- 365 daily MIP steps, 24 h committed + 12 h look-ahead\n"
-        "- ~40 clustered unit groups: start costs, min up/down, ramps, heat-rate curves\n"
+        "- Fleet built from EIA-860M generators and EIA-923 heat rates: start costs, min up/down, ramps, heat-rate curves\n"
         "- Dual-fuel gas/oil with on-site oil inventory\n"
         "- Daily gas balance: firm LDC demand + power burn vs. pipeline, LNG and peak-shaving\n"
-        "- 8 ISO-NE load zones, 4 interface limits, 30-min reserves\n"
-        "- LMPs from an LP re-solve with fast-start pricing"
+        "- 8 ISO-NE load zones, 4 interface limits, transmission losses, 30-min reserves\n"
+        "- LMPs from an LP re-solve with fast-start pricing\n"
+        "- Monte Carlo over forced outages and 21 historical weather years"
     )
-    st.caption("Fleet aggregated from public plant data. Scenario tabs use a synthetic but calibrated weather "
-               "year; the Live tab runs on real weather, load and prices, refreshed every morning.")
+    st.caption("Scenario tabs run on a real historical weather year (ERA5) and a load model fitted to ISO-NE "
+               "demand; the 2025 backcast runs on 2025's actual weather, load and fuel prices and is scored "
+               "hour by hour. The Live tab re-solves every morning on real data.")
     st.markdown(f"[GitHub repository]({REPO})")
     st.caption("Built by Cathy Kam")
 
 tabs = st.tabs([":material/dashboard: Overview", ":material/sensors: Live (real data)", ":material/stacked_bar_chart: Scenarios",
                 ":material/ac_unit: Cold snap", ":material/hub: Prices & network", ":material/payments: Asset economics",
-                ":material/tune: Run a scenario", ":material/menu_book: Methodology"])
+                ":material/tune: Run a scenario", ":material/casino: Uncertainty", ":material/menu_book: Methodology"])
 
 # ======================================================================================
 # Overview
@@ -283,31 +302,49 @@ with tabs[0]:
             f"1. **The binding constraint is the gas pipe, not the wires.** Electric interfaces bind for only "
             f"{int(cs.loc['base_2027'].filter(like='bind_hours').sum())} hours in the base year; on cold days "
             f"firm LDC demand fills the pipelines and generators become the marginal gas buyer.\n"
-            f"2. **A 9-day cold snap more than doubles that week's energy cost** "
+            f"2. **A 9-day arctic outbreak raises that week's energy cost by "
+            f"{100*(cs.loc['cold_snap','event_energy_cost_musd']/cs.loc['base_2027','event_energy_cost_musd']-1):.0f}%** "
             f"(${cs.loc['cold_snap','event_energy_cost_musd']/1e3:,.2f}B vs "
-            f"${cs.loc['base_2027','event_energy_cost_musd']/1e3:,.2f}B), with LMPs near "
-            f"${cs.loc['cold_snap','event_lmp']:,.0f}/MWh and oil at "
+            f"${cs.loc['base_2027','event_energy_cost_musd']/1e3:,.2f}B in a week that is already cold in the "
+            f"base weather year), with LMPs near ${cs.loc['cold_snap','event_lmp']:,.0f}/MWh and oil at "
             f"{cs.loc['cold_snap','event_oil_share_pct']:.0f}% of generation.\n"
-            f"3. **Losing LNG barely moves price but raises oil dependence**: annual oil generation rises "
-            f"{100*(cs.loc['cold_snap_lng_loss','oil_gen_gwh']/cs.loc['cold_snap','oil_gen_gwh']-1):.0f}% "
-            f"because oil is already setting the price.\n"
+            f"3. **Losing LNG moves price modestly but more than doubles oil burn**: annual oil generation rises "
+            f"{100*(cs.loc['cold_snap_lng_loss','oil_gen_gwh']/cs.loc['cold_snap','oil_gen_gwh']-1):.0f}% and the "
+            f"lowest fleet oil inventory falls to {cs.loc['cold_snap_lng_loss','min_oil_inventory_pct']:.0f}%: "
+            f"a fuel-security risk more than a price signal.\n"
             f"4. **+0.5 Bcf/d of pipeline** cuts the LMP by ${-delta('pipeline_expansion','load_weighted_lmp'):.2f}/MWh; "
             f"**2.4 GW offshore wind + 1 GW storage** cuts it by ${-delta('offshore_wind','load_weighted_lmp'):.2f}/MWh "
             f"and CO2 by {100*(1-cs.loc['offshore_wind','co2_mtons']/base.co2_mtons):.0f}%.\n"
-            f"5. **Energy margins alone don't carry new gas plants**: combined cycles earn tens of $/kW-yr, "
-            f"peakers close to zero, the 'missing money' capacity markets fill."
+            f"5. **Energy margins alone don't carry most gas plants**: outside the most efficient combined "
+            f"cycles, energy margins are small and the capacity payment is most of the net revenue (Asset "
+            f"economics tab)."
         )
     with right:
-        st.subheader("Calibration: 2025 backcast")
-        cal = pd.DataFrame({
-            "Metric": ["Average energy price ($/MWh)", "Average gas price ($/MMBtu)", "Net energy for load (TWh)"],
-            "Model": [back.load_weighted_lmp, back.avg_gas_price, back.load_twh],
-            "ISO-NE reported": [REPORTED_2025["lmp_da"], REPORTED_2025["gas"], 118.0],
-            "Note": [f"Day-ahead; real-time ${REPORTED_2025['lmp_rt']}", "New England average", "Implied by IMM $/MWh"],
-        })
-        st.dataframe(cal.style.format({"Model": "{:,.2f}", "ISO-NE reported": "{:,.2f}"}),
-                     hide_index=True, width="stretch")
-        st.caption("Reported: ISO-NE External Market Monitor 2025 annual results.")
+        st.subheader("2025 backcast, scored against what happened")
+        sc_ = scorecard()
+        if sc_:
+            cal = pd.DataFrame({
+                "Metric": ["Hub price, simple average ($/MWh)", "Hub price, load-weighted ($/MWh)",
+                           "Hourly hub price error, MAE ($/MWh)", "Hourly correlation with ISO-NE",
+                           "New England gas price ($/MMBtu)", "Energy for load (TWh)"],
+                "Model": [sc_["hub_simple_avg_model"], sc_["hub_load_wtd_model"], sc_["hourly_mae"],
+                          sc_["hourly_corr"], sc_["gas_annual_model"], sc_["load_twh"]],
+                "Actual": [sc_["hub_simple_avg_actual"], sc_["hub_load_wtd_actual"], None, None,
+                           sc_["gas_annual_imm"], sc_["load_twh"]],
+                "Source": ["ISO-NE day-ahead, 8,760 h", "ISO-NE day-ahead", f"{sc_['hours_scored']:,} hours",
+                           f"daily: {sc_['daily_corr']:.2f}", "ISO-NE IMM 2025", "EIA-930 (model input)"]})
+            st.dataframe(cal.style.format({"Model": "{:,.2f}", "Actual": "{:,.2f}"}, na_rep="–"),
+                         hide_index=True, width="stretch")
+            gs = pd.DataFrame(sc_["gas_by_season"]).rename(columns={"season": "Season", "model": "Model gas",
+                                                                     "imm_reported": "IMM reported"})
+            st.dataframe(gs.style.format({"Model gas": "${:,.2f}", "IMM reported": "${:,.2f}"}),
+                         hide_index=True, width="stretch")
+            st.caption("The backcast runs on 2025's actual weather, ISO-NE load and daily Henry Hub and "
+                       "heating-oil prices; prices, gas and generation are then compared with ISO-NE "
+                       "day-ahead LMPs, EIA-930 generation and the IMM's quarterly gas prices. "
+                       "IMM winter covers Dec 2024-Feb 2025; the model's covers Jan-Feb 2025.")
+        else:
+            st.info("Run `python -m negem.backcast` to score the 2025 backcast.")
 
     st.subheader("2027 base: monthly price follows the endogenous gas price")
     h, d = hourly("base_2027"), daily("base_2027")
@@ -619,35 +656,55 @@ with tabs[4]:
 # Asset economics
 # ======================================================================================
 with tabs[5]:
-    st.subheader("Unit energy margins")
-    st.markdown("Energy revenue at zonal LMPs minus fuel, CO2 and variable O&M, in $/kW-yr: the "
-                "energy-only view used in asset valuation. Capacity and ancillary revenues are not included.")
+    st.subheader("Unit net revenues")
+    st.markdown("What each unit earns per kW-year, in three parts: the **energy margin** (revenue at zonal LMPs "
+                "minus fuel, CO2 and variable O&M), **reserve revenue** (reserves held x the model's reserve "
+                "price), and **capacity revenue** (Forward Capacity Auction price x an approximate obligation of "
+                "Pmax x (1 - EFOR); FCA 17-18 prices for 2027, FCA 15-16 for 2025). Compare the total with the "
+                "fixed cost of keeping a plant open, or with Net CONE for a new one.")
     al = st.selectbox("Scenario", list(S["label"]), index=1, key="asset_sc")
     mg = margins(BY_LABEL[al])
+    for c_ in ("reserve_kw_yr", "capacity_kw_yr"):
+        if c_ not in mg:
+            mg[c_] = 0.0
+    if "net_revenue_kw_yr" not in mg:
+        mg["net_revenue_kw_yr"] = mg["energy_margin_kw_yr"]
     techs = st.multiselect("Technology", sorted(mg["tech"].unique()), default=[t for t in ["CC", "CT", "ST", "NUC"] if t in mg["tech"].unique()])
     mg = mg[mg["tech"].isin(techs)]
     a, b = st.columns([1, 1.1])
     with a:
+        tb = mg.groupby("tech")[["energy_margin_kw_yr", "reserve_kw_yr", "capacity_kw_yr"]].median().reset_index()
+        tb = tb.melt("tech", var_name="part", value_name="$/kW-yr")
+        tb["part"] = tb["part"].map({"energy_margin_kw_yr": "Energy margin", "reserve_kw_yr": "Reserves",
+                                     "capacity_kw_yr": "Capacity (FCA)"})
+        st.altair_chart(alt.Chart(tb).mark_bar().encode(
+            y=alt.Y("tech:N", title=None), x=alt.X("$/kW-yr:Q", title="Median $/kW-yr"),
+            color=alt.Color("part:N", scale=alt.Scale(range=["#e07b39", "#4bb3a5", "#3a7dc1"]),
+                            legend=alt.Legend(orient="top", title=None)),
+            tooltip=["tech", "part", alt.Tooltip("$/kW-yr:Q", format=".1f")]).properties(height=220), width="stretch")
         st.altair_chart(alt.Chart(mg).mark_circle(size=90, opacity=.85).encode(
             x=alt.X("capacity_factor_pct:Q", title="Capacity factor (%)"),
-            y=alt.Y("energy_margin_kw_yr:Q", title="Energy margin ($/kW-yr)", scale=alt.Scale(type="symlog")),
+            y=alt.Y("net_revenue_kw_yr:Q", title="Net revenue ($/kW-yr)"),
             color=alt.Color("tech:N", legend=alt.Legend(orient="top", title=None)),
             tooltip=["unit", "tech", "zone", alt.Tooltip("mw:Q", format=","), alt.Tooltip("capacity_factor_pct:Q", format=".1f"),
-                     alt.Tooltip("realized_price:Q", format=".1f"), alt.Tooltip("energy_margin_kw_yr:Q", format=".1f")]
-        ).properties(height=380), width="stretch")
+                     alt.Tooltip("realized_price:Q", format=".1f"), alt.Tooltip("energy_margin_kw_yr:Q", format=".1f"),
+                     alt.Tooltip("reserve_kw_yr:Q", format=".1f"), alt.Tooltip("capacity_kw_yr:Q", format=".1f")]
+        ).properties(height=300), width="stretch")
     with b:
-        st.dataframe(mg[["unit", "tech", "zone", "mw", "capacity_factor_pct", "realized_price", "energy_margin_kw_yr"]]
+        st.dataframe(mg[["unit", "tech", "zone", "mw", "capacity_factor_pct", "realized_price", "energy_margin_kw_yr",
+                         "reserve_kw_yr", "capacity_kw_yr", "net_revenue_kw_yr"]]
                      .rename(columns={"unit": "Unit", "tech": "Type", "zone": "Zone", "mw": "MW", "capacity_factor_pct": "CF %",
-                                      "realized_price": "Realized $/MWh", "energy_margin_kw_yr": "Margin $/kW-yr"}),
-                     hide_index=True, width="stretch", height=380)
+                                      "realized_price": "Realized $/MWh", "energy_margin_kw_yr": "Energy $/kW-yr",
+                                      "reserve_kw_yr": "Reserves", "capacity_kw_yr": "Capacity", "net_revenue_kw_yr": "Total"}),
+                     hide_index=True, width="stretch", height=540)
 
-    st.markdown("**How scenarios move one asset's margin**")
+    st.markdown("**How scenarios move one asset's net revenue**")
     unit = st.selectbox("Unit", list(margins("base_2027").query("tech in ['CC','CT','ST']")["unit"]), index=0)
     um = []
     for nm in S["scenario"]:
         r = margins(nm).set_index("unit")
         if unit in r.index:
-            um.append({"Scenario": LABEL[nm], "Margin $/kW-yr": r.loc[unit, "energy_margin_kw_yr"],
+            um.append({"Scenario": LABEL[nm], "Margin $/kW-yr": r.loc[unit, "net_revenue_kw_yr"] if "net_revenue_kw_yr" in r else r.loc[unit, "energy_margin_kw_yr"],
                        "CF %": r.loc[unit, "capacity_factor_pct"]})
     um = pd.DataFrame(um)
     st.altair_chart(alt.Chart(um).mark_bar(cornerRadiusEnd=3, color="#e07b39").encode(
@@ -756,7 +813,51 @@ with tabs[6]:
         ).properties(height=240), width="stretch")
 
 # ======================================================================================
-# Methodology
+# Uncertainty (Monte Carlo)
 # ======================================================================================
 with tabs[7]:
+    st.subheader("How much could the winter vary?")
+    MC = mc_files()
+    if MC is None:
+        st.info("Run `python -m negem.stochastic base_2027 cold_snap_lng_loss --window winter` to fill this tab.")
+    else:
+        dr = MC["draws"].copy()
+        dr["Scenario"] = dr["scenario"].map(LABEL).fillna(dr["scenario"])
+        st.markdown(
+            f"The scenario tabs show one expected case. Here each scenario is re-run **{dr.groupby('scenario').size().max()} "
+            f"times for January-March**, each time on a different historical weather year "
+            f"({min(MC['meta']['weather_years'])}-{max(MC['meta']['weather_years'])}, ERA5) and with forced outages "
+            "drawn at random: every unit fails and is repaired as a two-state Markov chain with its EFOR and a "
+            "mean repair time by technology, instead of running at an expected derate.")
+        metric_opts = {"Load-weighted LMP ($/MWh)": "load_weighted_lmp", "Energy cost ($M)": "energy_cost_musd",
+                       "Average citygate gas ($/MMBtu)": "avg_gas_price", "Oil-fired generation (GWh)": "oil_gen_gwh",
+                       "Lowest oil inventory (% full)": "min_oil_inventory_pct", "Unserved energy (MWh)": "unserved_mwh",
+                       "Reserve shortage hours": "reserve_short_hours", "Hours above $200/MWh": "hours_lmp_over_200"}
+        mlab = st.selectbox("Metric", list(metric_opts), key="mc_metric")
+        col = metric_opts[mlab]
+        st.altair_chart(alt.Chart(dr).mark_tick(thickness=3, size=28, opacity=.8).encode(
+            x=alt.X(f"{col}:Q", title=mlab), y=alt.Y("Scenario:N", title=None),
+            color=alt.Color("Scenario:N", legend=None),
+            tooltip=["Scenario", "weather_year", alt.Tooltip(f"{col}:Q", format=",.2f")]
+        ).properties(height=70 * dr["scenario"].nunique() + 40), width="stretch")
+        sm = MC["summary"].copy()
+        sm["Scenario"] = sm["scenario"].map(LABEL).fillna(sm["scenario"])
+        tbl = pd.DataFrame({"Scenario": sm["Scenario"], "P10": sm[f"{col}_p10"], "Median": sm[f"{col}_p50"],
+                            "P90": sm[f"{col}_p90"], "Mean": sm[f"{col}_mean"],
+                            "Draws with unserved energy": (100 * sm["share_draws_with_shortfall"]).round(0).astype(int).astype(str) + "%"})
+        st.dataframe(tbl.style.format({"P10": "{:,.2f}", "Median": "{:,.2f}", "P90": "{:,.2f}", "Mean": "{:,.2f}"}),
+                     hide_index=True, width="stretch")
+        with st.expander("Every draw"):
+            st.dataframe(dr.drop(columns=["scenario"]), hide_index=True, width="stretch")
+        st.caption("Mean repair times (hours): " + ", ".join(f"{k} {v:.0f}" for k, v in MC["meta"]["mttr_hours"].items())
+                   + ". Weather years are laid onto the 2027 calendar; fuel prices and the fleet are the scenario's.")
+
+# ======================================================================================
+# Methodology
+# ======================================================================================
+with tabs[8]:
     st.markdown((ROOT / "docs" / "methodology.md").read_text())
+    fa = ROOT / "data" / "fleet_audit.csv"
+    if fa.exists():
+        with st.expander("Fleet audit: previous hand-built fleet vs. EIA-860M, MW by technology and zone"):
+            st.dataframe(pd.read_csv(fa), hide_index=True, width="stretch")

@@ -16,12 +16,12 @@ RES, FIG = ROOT / "results", ROOT / "figures"
 ZONES = ["ME", "NH", "VT", "CT", "RI", "SEMA", "WCMA", "NEMA"]
 FUEL_GROUPS = {
     "Nuclear": ["gen_Nuclear"], "Natural gas": ["gen_Gas CC", "gen_Gas CT", "gen_Gas ST"],
-    "Oil": ["gen_Oil"], "Hydro": ["gen_Hydro"], "Wind": ["gen_Onshore Wind", "gen_Offshore Wind"],
+    "Oil": ["gen_Oil"], "Coal": ["gen_Coal"], "Hydro": ["gen_Hydro"], "Wind": ["gen_Onshore Wind", "gen_Offshore Wind"],
     "Solar": ["gen_Utility Solar"], "Biomass/Refuse": ["gen_Biomass/Refuse"],
     "Net imports": ["gen_Imports HQ Phase II", "gen_Imports Highgate",
                     "gen_Imports New Brunswick", "gen_Imports NYISO"],
     "Storage (net)": ["gen_Storage (net)"]}
-COLORS = {"Nuclear": "#7b5ea7", "Natural gas": "#e07b39", "Oil": "#8c564b", "Hydro": "#3a7dc1",
+COLORS = {"Nuclear": "#7b5ea7", "Natural gas": "#e07b39", "Oil": "#8c564b", "Coal": "#3b3b3b", "Hydro": "#3a7dc1",
           "Wind": "#4bb3a5", "Solar": "#f2c14e", "Biomass/Refuse": "#6b8e23",
           "Net imports": "#9aa5b1", "Storage (net)": "#d16ba5"}
 
@@ -88,25 +88,53 @@ def event_window(h, d, start="2027-01-20", end="2027-01-28"):
                 event_energy_cost_musd=round((L * P).sum() / 1e6, 0))
 
 
-def unit_margins(u, d, cfg):
-    """Annual energy margin by unit (revenue - fuel - CO2 - VOM), $/kW-yr: asset-valuation view."""
+# Forward Capacity Auction clearing prices, $/kW-month, Rest of Pool, by commitment period
+# (June-May). FCA 15-18: ISO-NE auction results. Calendar-year price = 5 months of the period
+# that started the year before + 7 months of the one starting in June.
+FCA_PRICE = {2024: 2.611, 2025: 2.591, 2026: 2.590, 2027: 3.580}
+
+
+def capacity_price_kw_yr(year: int) -> float:
+    p0, p1 = FCA_PRICE.get(year - 1, np.nan), FCA_PRICE.get(year, np.nan)
+    return round(5 * p0 + 7 * p1, 2)
+
+
+def unit_margins(u, d, cfg, days=None):
+    """Annual net revenue by unit, $/kW-yr: energy margin (revenue - fuel - CO2 - VOM),
+    reserve revenue (reserve provided x reserve shadow price) and capacity revenue (FCA price x
+    an approximate obligation of Pmax x (1 - EFOR)). The asset-valuation view."""
     fleet = pd.read_csv(ROOT / "data" / "fleet.csv").set_index("name")
     gas_px = d.set_index("day")["gas_price"]
     co2 = cfg.get("co2_price", 22.0)
-    oil = cfg.get("oil_price", 19.0)
+    oil_px = d.set_index("day")["oil_price"] if "oil_price" in d else None
     u = u.copy()
-    px = np.where(u["mode"] == "gas", u["day"].map(gas_px), np.where(u["mode"] == "oil", oil, 0.0))
-    ef = np.where(u["mode"] == "gas", 0.0585, np.where(u["mode"] == "oil", 0.0805, 0.0))
+    res = u["mode"] == "reserve"
+    u["reserve_revenue"] = np.where(res, u["energy_revenue"], 0.0)
+    u.loc[res, "energy_revenue"] = 0.0
+    oil = u["day"].map(oil_px) if oil_px is not None else cfg.get("oil_price", 19.0)
+    coal = cfg.get("coal_price", 4.5)
+    px = np.where(u["mode"] == "gas", u["day"].map(gas_px),
+                  np.where(u["mode"] == "oil", oil, np.where(u["mode"] == "coal", coal, 0.0)))
+    ef = np.where(u["mode"] == "gas", 0.0585, np.where(u["mode"] == "oil", 0.0805,
+                                                       np.where(u["mode"] == "coal", 0.1028, 0.0)))
     other = np.where(u["mode"] == "nuc", 0.65, np.where(u["mode"] == "bio", 2.5, 0.0))
     u["cost"] = (u["fuel_mmbtu"] * (px + co2 * ef) + u["mwh"] * u["unit"].map(fleet["vom"])
                  + u["mwh"] * u["unit"].map(fleet["hr_fl"]) * other)
-    g = u.groupby(["unit", "tech", "zone"], as_index=False)[["mwh", "energy_revenue", "cost"]].sum()
-    cap = (fleet["pmax"] * fleet["count"]).rename("mw")
-    g = g.merge(cap, left_on="unit", right_index=True)
-    g["capacity_factor_pct"] = (100 * g["mwh"] / (g["mw"] * 8760)).round(1)
-    g["energy_margin_kw_yr"] = ((g["energy_revenue"] - g["cost"]) / (g["mw"] * 1000)).round(1)
+    g = u.groupby(["unit", "tech", "zone"], as_index=False)[
+        ["mwh", "energy_revenue", "reserve_revenue", "cost"]].sum()
+    fl = fleet.assign(mw=fleet["pmax"] * fleet["count"], cso=fleet["pmax"] * fleet["count"] * (1 - fleet["efor"]))
+    g = g.merge(fl[["mw", "cso"]], left_on="unit", right_index=True)
+    ndays = days or u["day"].nunique()
+    yr_frac = ndays / 365.0
+    cap_px = capacity_price_kw_yr(int(cfg.get("study_year", 2027)) if not cfg.get("actuals") else int(cfg["actuals"]))
+    kw = g["mw"] * 1000 * yr_frac
+    g["capacity_factor_pct"] = (100 * g["mwh"] / (g["mw"] * 24 * ndays)).round(1)
+    g["energy_margin_kw_yr"] = ((g["energy_revenue"] - g["cost"]) / kw).round(1)
+    g["reserve_kw_yr"] = (g["reserve_revenue"] / kw).round(1)
+    g["capacity_kw_yr"] = (cap_px * g["cso"] / g["mw"]).round(1)
+    g["net_revenue_kw_yr"] = (g["energy_margin_kw_yr"] + g["reserve_kw_yr"] + g["capacity_kw_yr"]).round(1)
     g["realized_price"] = (g["energy_revenue"] / g["mwh"].replace(0, np.nan)).round(1)
-    return g.sort_values("energy_margin_kw_yr", ascending=False)
+    return g.sort_values("net_revenue_kw_yr", ascending=False)
 
 
 def figures(all_runs: dict, summary: pd.DataFrame):

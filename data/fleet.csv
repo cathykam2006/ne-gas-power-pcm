@@ -1,38 +1,71 @@
-name,zone,tech,fuel,dual,count,pmax,pmin_frac,hr_fl,vom,start_cost,min_up,min_down,ramp_frac,efor,oil_inv_hours
-Seabrook,NH,NUC,uranium,0,1,1250,1.00,10.4,2.5,0,1,1,0.0,0.03,0
-Millstone 2,CT,NUC,uranium,0,1,869,1.00,10.4,2.5,0,1,1,0.0,0.03,0
-Millstone 3,CT,NUC,uranium,0,1,1233,1.00,10.4,2.5,0,1,1,0.0,0.03,0
-Kleen Energy,CT,CC,gas,1,2,310,0.45,6.75,2.5,14000,6,4,0.6,0.04,48
-Lake Road,CT,CC,gas,0,3,280,0.45,7.10,2.5,12000,6,4,0.6,0.04,0
-Milford,CT,CC,gas,1,2,280,0.45,7.20,2.5,12000,6,4,0.6,0.04,36
-Bridgeport Harbor 5,CT,CC,gas,1,1,485,0.45,6.70,2.5,18000,6,4,0.6,0.04,48
-Towantic,CT,CC,gas,1,2,402,0.45,6.60,2.5,16000,6,4,0.6,0.04,48
-Ocean State Power,RI,CC,gas,0,2,280,0.45,7.60,2.5,12000,6,4,0.6,0.05,0
-Manchester Street,RI,CC,gas,1,3,170,0.45,7.40,2.5,8000,4,4,0.6,0.05,24
-RI State Energy Center,RI,CC,gas,0,1,580,0.45,7.00,2.5,20000,6,4,0.6,0.04,0
-Tiverton,RI,CC,gas,0,1,265,0.45,7.20,2.5,11000,6,4,0.6,0.05,0
-Granite Ridge,NH,CC,gas,0,2,375,0.45,7.10,2.5,15000,6,4,0.6,0.04,0
-Newington,NH,CC,gas,1,1,525,0.45,7.50,2.5,18000,6,4,0.5,0.05,72
-Westbrook,ME,CC,gas,0,2,275,0.45,7.10,2.5,12000,6,4,0.6,0.05,0
-Rumford,ME,CC,gas,0,1,270,0.45,7.40,2.5,11000,6,4,0.6,0.05,0
-Maine Independence,ME,CC,gas,0,2,260,0.45,7.30,2.5,11000,6,4,0.6,0.05,0
-Fore River,SEMA,CC,gas,1,2,365,0.45,6.80,2.5,15000,6,4,0.6,0.04,36
-Salem Harbor,NEMA,CC,gas,1,2,337,0.45,6.70,2.5,14000,6,4,0.6,0.04,36
-Kendall,NEMA,CC,gas,0,1,250,0.50,7.80,3.0,9000,6,4,0.5,0.05,0
-ANP Blackstone,WCMA,CC,gas,0,2,290,0.45,7.20,2.5,12000,6,4,0.6,0.04,0
-Millennium,WCMA,CC,gas,0,1,360,0.45,7.10,2.5,14000,6,4,0.6,0.04,0
-Berkshire Power,WCMA,CC,gas,0,1,230,0.45,7.40,2.5,10000,6,4,0.6,0.05,0
-Stony Brook CC,WCMA,CC,gas,1,1,350,0.45,8.10,3.0,12000,4,4,0.6,0.05,48
-CT Peakers DF,CT,CT,gas,1,12,100,0.40,10.2,5.0,3000,1,1,1.0,0.06,16
-CT Peakers Oil,CT,CT,oil,0,6,80,0.40,12.5,6.0,2500,1,1,1.0,0.08,16
-NEMA Peakers DF,NEMA,CT,gas,1,6,100,0.40,10.3,5.0,3000,1,1,1.0,0.06,16
-SEMA Peakers DF,SEMA,CT,gas,1,5,100,0.40,10.5,5.0,3000,1,1,1.0,0.06,16
-WCMA Peakers DF,WCMA,CT,gas,1,5,100,0.40,10.5,5.0,3000,1,1,1.0,0.06,16
-ME-NH Peakers Oil,ME,CT,oil,0,5,80,0.40,12.8,6.0,2500,1,1,1.0,0.08,16
-RI Peakers DF,RI,CT,gas,1,2,100,0.40,10.4,5.0,3000,1,1,1.0,0.06,16
-Canal 1-2,SEMA,ST,oil,1,2,560,0.30,10.6,4.0,30000,12,8,0.3,0.10,96
-Wyman,ME,ST,oil,0,1,800,0.30,10.8,4.0,35000,12,8,0.3,0.10,96
-Middletown-Montville ST,CT,ST,gas,1,2,300,0.30,10.9,4.0,15000,8,6,0.3,0.10,72
-Biomass and Refuse,ME,BIO,bio,0,1,450,0.70,13.0,8.0,0,1,1,0.0,0.10,0
-Biomass and Refuse NH,NH,BIO,bio,0,1,200,0.70,13.0,8.0,0,1,1,0.0,0.10,0
-Refuse MA,SEMA,BIO,bio,0,1,250,0.70,14.0,8.0,0,1,1,0.0,0.10,0
+name,zone,tech,fuel,dual,count,pmax,pmin_frac,hr_fl,vom,start_cost,min_up,min_down,ramp_frac,efor,oil_inv_hours,summer_mult
+CT biomass/refuse,CT,BIO,bio,0,2,71.2,0.7,16.0,8.0,0.0,1,1,0.0,0.1,0,0.98
+ME biomass/refuse,ME,BIO,bio,0,6,62.5,0.7,12.0,8.0,0.0,1,1,0.0,0.1,0,0.971
+NEMA biomass/refuse,NEMA,BIO,bio,0,2,61.8,0.7,16.0,8.0,0.0,1,1,0.0,0.1,0,0.928
+NH biomass/refuse,NH,BIO,bio,0,3,61.6,0.7,14.47,8.0,0.0,1,1,0.0,0.1,0,0.989
+RI biomass/refuse,RI,BIO,bio,0,1,34.4,0.7,12.0,8.0,0.0,1,1,0.0,0.1,0,0.907
+SEMA biomass/refuse,SEMA,BIO,bio,0,1,83.2,0.7,16.0,8.0,0.0,1,1,0.0,0.1,0,1.0
+VT biomass/refuse,VT,BIO,bio,0,1,82.0,0.7,14.26,8.0,0.0,1,1,0.0,0.1,0,0.97
+WCMA biomass/refuse,WCMA,BIO,bio,0,1,64.2,0.7,15.7,8.0,0.0,1,1,0.0,0.1,0,0.997
+Bridgeport Energy Project,CT,CC,gas,0,2,287.5,0.45,6.94,2.5,12900.0,6,4,0.6,0.05,0,0.936
+Bridgeport Station,CT,CC,gas,1,1,515.8,0.45,6.3,2.5,23200.0,6,4,0.6,0.04,48,0.962
+CPV Towantic Energy Center,CT,CC,gas,1,2,429.8,0.45,6.37,2.5,19300.0,6,4,0.6,0.04,48,0.865
+CT small CC gas,CT,CC,gas,0,4,59.6,0.45,6.32,2.5,2700.0,6,4,0.6,0.05,0,0.933
+Kleen Energy Systems,CT,CC,gas,1,2,311.5,0.45,6.79,2.5,14000.0,6,4,0.6,0.04,48,0.998
+Lake Road Generating Plant,CT,CC,gas,0,3,299.3,0.45,7.1,2.5,13500.0,6,4,0.6,0.05,0,0.923
+Milford Power Project,CT,CC,gas,0,2,290.7,0.45,7.34,2.5,13100.0,6,4,0.6,0.05,0,0.877
+Maine Independence Station,ME,CC,gas,0,2,274.0,0.45,6.93,2.5,12300.0,6,4,0.6,0.05,0,0.908
+Rumford Power LLC,ME,CC,gas,0,1,278.6,0.45,7.11,2.5,12500.0,6,4,0.6,0.05,0,0.911
+Westbrook Energy Center Power Plant,ME,CC,gas,0,2,287.1,0.45,6.7,2.5,12900.0,6,4,0.6,0.05,0,0.918
+Kendall Square Station,NEMA,CC,gas,1,1,210.3,0.45,6.3,2.5,9500.0,6,4,0.6,0.04,48,0.98
+NEMA small CC gas,NEMA,CC,gas,0,1,5.5,0.45,6.73,2.5,200.0,6,4,0.6,0.05,0,1.0
+Salem Harbor Power Development LP,NEMA,CC,gas,0,2,355.2,0.45,7.14,2.5,16000.0,6,4,0.6,0.05,0,0.95
+Granite Ridge,NH,CC,gas,0,2,364.5,0.45,7.18,2.5,16400.0,6,4,0.6,0.05,0,0.916
+Newington Energy Center,NH,CC,gas,1,2,316.5,0.45,7.03,2.5,14200.0,6,4,0.6,0.04,48,0.885
+Manchester Street,RI,CC,gas,1,3,170.0,0.45,7.52,2.5,7700.0,6,4,0.6,0.04,48,0.923
+Ocean State Power,RI,CC,gas,1,2,119.4,0.45,8.29,2.5,5400.0,6,4,0.6,0.04,48,0.97
+Ocean State Power II,RI,CC,gas,1,2,153.3,0.45,8.5,2.5,6900.0,6,4,0.6,0.04,48,0.873
+RI small CC gas,RI,CC,gas,0,1,9.9,0.45,8.6,2.5,400.0,6,4,0.6,0.05,0,0.899
+Rhode Island State Energy Center,RI,CC,gas,0,2,307.5,0.45,6.88,2.5,13800.0,6,4,0.6,0.05,0,0.901
+Tiverton Power Plant,RI,CC,gas,0,1,291.8,0.45,6.94,2.5,13100.0,6,4,0.6,0.05,0,0.936
+ANP Bellingham Energy Project,SEMA,CC,gas,0,2,287.4,0.45,7.41,2.5,12900.0,6,4,0.6,0.05,0,0.905
+Bellingham Cogeneration Facility,SEMA,CC,gas,1,2,168.0,0.45,8.26,2.5,7600.0,6,4,0.6,0.04,48,0.786
+Cleary Flood Hybrid,SEMA,CC,gas,1,1,108.4,0.45,8.6,2.5,4900.0,6,4,0.6,0.04,48,0.95
+Dighton Power Plant,SEMA,CC,gas,0,1,189.5,0.45,7.56,2.5,8500.0,6,4,0.6,0.05,0,0.874
+Fore River Generating Station,SEMA,CC,gas,1,2,395.0,0.45,7.07,2.5,17800.0,6,4,0.6,0.04,48,0.916
+SEMA small CC gas,SEMA,CC,gas,1,1,69.7,0.45,8.6,2.5,3100.0,6,4,0.6,0.04,48,0.92
+ANP Blackstone Energy Project,WCMA,CC,gas,0,2,279.4,0.45,7.16,2.5,12600.0,6,4,0.6,0.05,0,0.862
+Berkshire Power,WCMA,CC,gas,0,1,246.8,0.45,7.04,2.5,11100.0,6,4,0.6,0.05,0,0.929
+Masspower,WCMA,CC,gas,0,2,140.0,0.45,8.6,2.5,6300.0,6,4,0.6,0.05,0,0.875
+Milford Power LP,WCMA,CC,gas,0,1,223.1,0.45,8.18,2.5,10000.0,6,4,0.6,0.05,0,0.918
+Millennium Power,WCMA,CC,gas,0,1,375.9,0.45,7.14,2.5,16900.0,6,4,0.6,0.05,0,0.878
+Pittsfield Generating LP,WCMA,CC,gas,1,3,61.9,0.45,8.6,2.5,2800.0,6,4,0.6,0.04,48,0.849
+Stony Brook,WCMA,CC,gas,1,3,122.0,0.45,8.6,2.5,5500.0,6,4,0.6,0.04,48,0.834
+NH coal coal,NH,COAL,coal,0,1,108.0,0.4,11.03,4.5,0.0,1,1,0.0,0.1,0,1.0
+CT peakers gas,CT,CT,gas,0,9,73.4,0.4,10.0,6.0,2200.0,1,1,1.0,0.08,0,0.902
+CT peakers oil,CT,CT,oil,1,14,75.9,0.4,10.29,5.0,2300.0,1,1,1.0,0.06,16,0.891
+ME peakers gas,ME,CT,gas,1,3,62.7,0.4,12.02,5.0,1900.0,1,1,1.0,0.06,16,0.967
+ME peakers oil,ME,CT,oil,0,1,41.8,0.4,11.0,6.0,1300.0,1,1,1.0,0.08,16,0.809
+NEMA peakers gas,NEMA,CT,gas,1,3,75.5,0.4,10.0,5.0,2300.0,1,1,1.0,0.06,16,0.885
+NEMA peakers oil,NEMA,CT,oil,0,3,66.4,0.4,10.0,6.0,2000.0,1,1,1.0,0.08,16,0.817
+NH peakers gas,NH,CT,gas,0,1,5.0,0.4,10.0,6.0,200.0,1,1,1.0,0.08,0,0.76
+NH peakers oil,NH,CT,oil,0,1,106.4,0.4,11.03,6.0,3200.0,1,1,1.0,0.08,16,0.818
+RI peakers gas,RI,CT,gas,0,1,29.6,0.4,10.0,6.0,900.0,1,1,1.0,0.08,0,0.909
+SEMA peakers gas,SEMA,CT,gas,1,10,71.7,0.4,10.23,5.0,2200.0,1,1,1.0,0.06,16,0.905
+SEMA peakers oil,SEMA,CT,oil,0,3,85.0,0.4,14.0,6.0,2600.0,1,1,1.0,0.08,16,0.714
+VT peakers oil,VT,CT,oil,0,2,75.4,0.4,10.0,6.0,2300.0,1,1,1.0,0.08,16,0.779
+WCMA peakers gas,WCMA,CT,gas,1,1,39.8,0.4,10.0,5.0,1200.0,1,1,1.0,0.06,16,0.834
+WCMA peakers oil,WCMA,CT,oil,1,3,67.0,0.4,10.0,5.0,2000.0,1,1,1.0,0.06,16,0.801
+Millstone 2,CT,NUC,uranium,0,1,868.6,1.0,10.4,2.5,0.0,1,1,0.0,0.03,0,0.994
+Millstone 3,CT,NUC,uranium,0,1,1252.2,1.0,10.4,2.5,0.0,1,1,0.0,0.03,0,0.994
+Seabrook,NH,NUC,uranium,0,1,1248.0,1.0,10.4,2.5,0.0,1,1,0.0,0.03,0,0.999
+CT small ST gas,CT,ST,gas,1,1,23.1,0.3,10.0,4.0,1400.0,12,8,0.3,0.1,84,1.0
+Montville Station,CT,ST,gas,1,1,493.0,0.3,13.22,4.0,29600.0,12,8,0.3,0.1,84,0.996
+New Haven Steam,CT,ST,oil,1,1,453.3,0.3,11.62,4.0,27200.0,12,8,0.3,0.1,84,0.954
+William F Wyman Hybrid,ME,ST,oil,0,2,410.9,0.3,11.18,4.0,24700.0,12,8,0.3,0.1,96,0.987
+NEMA small ST gas,NEMA,ST,gas,1,1,25.6,0.3,10.0,4.0,1500.0,12,8,0.3,0.1,84,1.0
+NH small ST oil,NH,ST,oil,0,1,7.0,0.3,10.0,4.0,400.0,12,8,0.3,0.1,96,1.0
+Newington,NH,ST,oil,1,1,400.2,0.3,12.29,4.0,24000.0,12,8,0.3,0.1,84,1.0
+RI small ST gas,RI,ST,gas,1,1,12.4,0.3,10.0,4.0,700.0,12,8,0.3,0.1,84,0.879
+Canal,SEMA,ST,oil,1,3,376.3,0.3,10.83,4.0,22600.0,12,8,0.3,0.1,84,0.991
+WCMA small ST gas,WCMA,ST,gas,1,1,19.8,0.3,10.0,4.0,1200.0,12,8,0.3,0.1,84,0.955
