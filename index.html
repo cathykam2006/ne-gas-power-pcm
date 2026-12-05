@@ -103,6 +103,9 @@
     const FROM_MAIN = [
       "app.py",
       "data/fleet.csv",
+      "data/fleet_audit.csv",
+      "data/history/load_model.json",
+      "data/history/weather_hourly.csv.gz",
       "data/imports.csv",
       "data/interfaces.csv",
       "data/live/henry_hub_spot.csv",
@@ -122,6 +125,8 @@
       "docs/methodology.md",
       "results/backcast_2025/daily.csv",
       "results/backcast_2025/hourly.csv.gz",
+      "results/backcast_2025/monthly.csv",
+      "results/backcast_2025/scorecard.json",
       "results/backcast_2025/unit_margins.csv",
       "results/backcast_2025/units.csv.gz",
       "results/base_2027/daily.csv",
@@ -145,6 +150,9 @@
       "results/live/inputs_hourly.csv.gz",
       "results/live/meta.json",
       "results/live/track_record.csv",
+      "results/monte_carlo/draws_winter.csv",
+      "results/monte_carlo/meta_winter.json",
+      "results/monte_carlo/summary_winter.csv",
       "results/offshore_wind/daily.csv",
       "results/offshore_wind/hourly.csv.gz",
       "results/offshore_wind/unit_margins.csv",
@@ -163,13 +171,18 @@
       "scenarios/06_pipeline_expansion.yaml",
       "scenarios/07_high_carbon.yaml",
       "src/negem/__init__.py",
+      "src/negem/backcast.py",
+      "src/negem/fleet_build.py",
+      "src/negem/history.py",
       "src/negem/inputs.py",
       "src/negem/live.py",
       "src/negem/live_data.py",
+      "src/negem/loadmodel.py",
       "src/negem/lp.py",
       "src/negem/model.py",
       "src/negem/report.py",
-      "src/negem/simulate.py"
+      "src/negem/simulate.py",
+      "src/negem/stochastic.py"
     ];
     // Each file is fetched fresh from main. Some networks (e.g. work laptops) block
     // raw.githubusercontent.com and return their own HTML page instead, so anything that
