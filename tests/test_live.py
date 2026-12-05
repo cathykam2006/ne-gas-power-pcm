@@ -58,5 +58,5 @@ def test_live_run_on_stand_in_data(tmp_path, monkeypatch):
     meta = L.run_live(verbose=False)
     d = pd.read_csv(out / "daily.csv")
     assert len(d) == L.PAST_DAYS + L.AHEAD_DAYS
-    assert d["lmp_hub_model"].between(5, 500).all() and (d["gas_price"] >= d["hh"] - 1e-6).all()
+    assert d["lmp_hub_model"].between(5, 500).all() and (d["gas_price"] >= d["hh"] - 0.35 - 1e-6).all()
     assert "hourly_mae" in meta["metrics"] and (out / "track_record.csv").exists()

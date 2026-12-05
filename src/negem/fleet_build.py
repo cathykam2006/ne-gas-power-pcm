@@ -19,7 +19,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .history import HIST
+from .inputs import HIST
 from .inputs import DATA
 
 MA_COUNTY_ZONE = {"Essex": "NEMA", "Suffolk": "NEMA", "Middlesex": "NEMA",
@@ -201,7 +201,14 @@ def audit(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    old = pd.read_csv(DATA / "fleet.csv")
+    import subprocess
+    try:   # audit against the original hand-built fleet (first committed version of fleet.csv)
+        first = subprocess.run(["git", "rev-list", "--max-parents=0", "HEAD"], capture_output=True, text=True,
+                               cwd=DATA.parent).stdout.split()[0]
+        old = pd.read_csv(__import__("io").StringIO(subprocess.run(
+            ["git", "show", f"{first}:data/fleet.csv"], capture_output=True, text=True, cwd=DATA.parent).stdout))
+    except Exception:
+        old = pd.read_csv(DATA / "fleet.csv")
     B = build()
     aud = audit(old, B["fleet"])
     aud.to_csv(DATA / "fleet_audit.csv", index=False)

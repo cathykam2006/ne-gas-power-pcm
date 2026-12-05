@@ -18,7 +18,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from .history import HIST
+from .inputs import HIST
 from .report import RES, ZONES
 
 # ISO-NE IMM Quarterly Markets Reports, 2025: average natural gas price, $/MMBtu

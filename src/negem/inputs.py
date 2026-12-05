@@ -314,9 +314,11 @@ def hq_availability(month: np.ndarray, mult: float) -> np.ndarray:
 # Gas system: New England citygate supply stack and LDC demand
 # --------------------------------------------------------------------------------------
 def ldc_demand_bcfd(tmean_daily: np.ndarray) -> np.ndarray:
-    """Firm LDC (res/com/industrial) demand into New England, Bcf/d, from daily HDD."""
+    """Firm LDC (res/com/industrial) demand into New England, Bcf/d, from daily HDD.
+    Slope calibrated so the 2025 backcast's Jan-Feb citygate price (~$14.7/MMBtu) is in line with
+    the IMM's winter 2025 average ($13.58, Dec 2024-Feb 2025, December being milder)."""
     hdd = np.clip(65 - tmean_daily, 0, None)
-    return 0.62 + 0.0405 * hdd
+    return 0.62 + 0.050 * hdd
 
 
 def gas_supply_steps(sc: Scenario, hh: float, winter: bool) -> list[tuple[float, float]]:
@@ -327,7 +329,10 @@ def gas_supply_steps(sc: Scenario, hh: float, winter: bool) -> list[tuple[float,
     LNG send-out and LDC peak-shaving sit at the top of the stack.
     """
     cap = sc.pipeline_bcfd * MMBTU_PER_BCF
-    bands = [(0.55, 0.45), (0.20, 1.10), (0.10, 2.80), (0.07, 6.50), (0.05, 12.0), (0.03, 21.0)]
+    # The first band sits below Henry Hub: with Appalachian supply, Algonquin has traded at a
+    # discount to Henry Hub outside winter (EIA, Today in Energy, Aug 2026). Calibrated to the
+    # ISO-NE IMM's 2025 seasonal gas prices.
+    bands = [(0.55, -0.35), (0.20, 0.30), (0.10, 1.60), (0.07, 5.00), (0.05, 11.0), (0.03, 21.0)]
     adder = 0.35 if winter else 0.0
     steps = [(cap * share, hh + b + adder) for share, b in bands]
     steps.append((sc.lng_bcfd * MMBTU_PER_BCF, max(sc.lng_price, hh + 8.0)))

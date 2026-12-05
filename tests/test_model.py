@@ -31,9 +31,9 @@ def test_losses_small_and_positive(winter_run):
     assert (h["losses_mw"] >= 0).all() and (h["losses_mw"] / load).max() < 0.03
 
 
-def test_gas_price_at_least_henry_hub(winter_run):
+def test_gas_price_near_or_above_henry_hub(winter_run):
     d = winter_run["daily"]
-    assert (d["gas_price"] >= d["hh"] - 1e-6).all()
+    assert (d["gas_price"] >= d["hh"] - 0.35 - 1e-6).all()   # lowest band: Algonquin discount
 
 
 def test_lmp_bounds(winter_run):

@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 from pandas.tseries.holiday import USFederalHolidayCalendar
 
-from .history import HIST
+from .inputs import HIST
 
 KNOTS = [10, 25, 40, 50, 58, 65, 72, 80, 88]
 TOD = [(0, 6), (6, 12), (12, 18), (18, 24)]

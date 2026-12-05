@@ -96,10 +96,13 @@ def run_mc(names: list[str], draws: int, window: str, workers: int = 2, base_see
     years = I.weather_years()
     d0, d1 = WINDOWS[window]
     files = {I.Scenario.from_yaml(f).name: f for f in sorted((ROOT / "scenarios").glob("*.yaml"))}
+    # fewer draws than weather years: spread them evenly over the record
+    pick = ([years[int(round(i))] for i in np.linspace(0, len(years) - 1, draws)] if years and draws < len(years)
+            else [years[k % len(years)] for k in range(draws)] if years else [None] * draws)
     jobs = []
     for nm in names:
         for k in range(draws):
-            wy = years[k % len(years)] if years else None
+            wy = pick[k]
             jobs.append((files[nm], wy, base_seed + k, d0, d1 - d0))
     rows, t0 = [], time.time()
     with Pool(workers) as pool:

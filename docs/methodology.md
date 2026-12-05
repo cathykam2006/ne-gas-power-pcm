@@ -24,12 +24,14 @@ inventory into the next day, and reports only the committed 24 hours. That mirro
 | Fuel constraints | Fuel Offtake Max, Fuel Storage | Daily oil inventory with refill rate |
 | Gas network | Gas Node, Gas Pipeline, Gas Demand, Gas Field | Daily gas node: firm LDC demand + power burn vs. stepwise supply stack |
 | Gas price | Input or Gas Node shadow price (integrated) | Gas-balance shadow price (endogenous) |
-| Transmission | Zonal pipeline / Interface constraints | Zonal transport with ISO-NE interface limits |
+| Transmission | Zonal pipeline / Interface constraints, Loss Allocation | Zonal transport with ISO-NE interface limits and piecewise quadratic losses |
 | Prices | LP re-solve with integers fixed | Same: MIP, then LP with commitment fixed for duals |
 | Reserves | Reserve class with Min Provision, VoRS | 30-min operating reserve with $1,000 RCPF-style shortage |
 | Storage | Storage / Battery objects | Pumped hydro and batteries with SoC and round-trip losses |
 | Hydro | Max Energy Month / Day | Monthly CF-based energy budget with minimum flow |
 | Interchange | Purchasers / Physical contracts | Quebec, New Brunswick fixed/gas-linked offers; NYISO bidirectional |
+| Forced outages | Monte Carlo outage patterns (FOR, Mean Time to Repair) | Two-state Markov draws per unit, with historical weather years |
+| Weather / load | Historical load and weather profiles | ERA5 weather 2005-2025; load model fitted to EIA-930 demand |
 
 ## 3. Formulation (one horizon)
 
@@ -73,27 +75,93 @@ The dual of this constraint is the **daily citygate gas price**.
 * Link limits and interface limits (North-South, Boston Import, SEMA/RI Export, CT Import).
 * Sum of online headroom (30-min ramp-limited), offline quick-start CTs and storage >= 2,300 MW.
 
-## 4. Inputs and calibration
+**Transmission losses.** Each link's flow is split into forward and reverse parts, each in three
+equal segments. Losses are quadratic in flow (loss = a x f^2 / limit, where `a` is the loss share
+at the limit, `loss_at_limit` in `data/transmission.csv`), linearized piecewise; half of each
+link's loss is charged to each end, so zonal LMPs carry a marginal-loss component the way ISO-NE's
+do. A $0.01/MWh charge on flow rules out loops that only burn losses.
 
-* **Fleet:** ~40 unit groups representing ISO-NE's nuclear, combined-cycle, peaker, oil steam,
-  biomass/refuse, hydro, wind, solar and storage fleet, built from public plant capacities and
-  typical heat rates (approximate, aggregated).
-* **Weather:** one seeded synthetic weather year with Boston climatology, shared by all scenarios
-  so differences are attributable to the scenario lever alone.
-* **Load:** temperature-driven hourly load with daily/weekly shape, calibrated to ~118 TWh, split
-  into 8 load zones, net of behind-the-meter solar.
-* **Gas:** LDC demand = 0.62 + 0.0405 x HDD (Bcf/d); 3.45 Bcf/d firm pipeline, 0.70 Bcf/d LNG,
-  1.1 Bcf/d LDC peak-shaving.
-* **Calibration target:** ISO-NE External Market Monitor 2025 results - day-ahead energy prices
-  averaged about $72/MWh and New England gas about $6.27/MMBtu, with carbon pricing adding roughly
-  $9/MWh. The `backcast_2025` scenario is benchmarked against these figures (see README).
+**Commitment.** Combined cycles, steam units and nuclear are committed with integers. Quick-start
+peakers and groups under 50 MW are committed continuously (the usual linearization), which keeps
+each daily MIP to a few seconds.
 
-## 5. Limitations and next steps
+**Hot weather.** From June to September each group's capacity is cut to its EIA-860M net summer
+capacity (combined cycles lose about 9%, peakers about 16%).
 
-* Zonal transport, not a nodal DC-OPF; no losses or contingency-constrained flows.
-* Synthetic weather, renewables and load shapes; plug in ISO-NE hourly load, NOAA temperatures and
-  EIA-923 unit data for a production-grade study.
-* Deterministic: forced outages are an expected derate. A Monte Carlo outage draw and
-  stochastic weather years are natural extensions.
-* Capacity market (FCA/prompt auction) and ancillary revenues are out of scope; energy margins are
-  reported for each unit as an input to asset valuation.
+## 4. Inputs
+
+* **Fleet (`python -m negem.fleet_build`):** every generator in the ISO-NE balancing area that
+  EIA-860M lists as operating or standby, at net winter capacity. Massachusetts counties are
+  mapped to NEMA, SEMA and WCMA. Combined cycles and steam plants of 100 MW or more are modeled
+  plant by plant; smaller ones and all peakers are clustered by zone and fuel. Heat rates come
+  from EIA-923 2025 fuel burned for electricity / net generation per plant, converted to a
+  full-load heat rate; plants that burned both gas and oil in 2024-25 are dual-fuel. Operating
+  parameters (minimum load, start cost per MW, minimum up/down, ramp, EFOR) are technology
+  defaults. `data/fleet_audit.csv` compares the result with the earlier hand-built fleet: the
+  rebuild added about 3.2 GW of combined cycles (ANP Bellingham, Bellingham Cogen, Bridgeport
+  Energy, Masspower, Dighton, Pittsfield and others) and 0.9 GW of oil and gas steam (New Haven
+  Harbor, Newington). Revolution Wind (704 MW, under construction in EIA-860M) is added for 2027.
+* **Weather (`python -m negem.history weather`):** ERA5 reanalysis via the Open-Meteo archive,
+  hourly 2005-2025: temperature for eight cities weighted by zone load share, mean solar
+  radiation, and 100 m wind speed at an onshore (western Maine) and an offshore (southern New
+  England lease area) site. The scenarios use the year with the median heating degree days
+  (2011), laid onto the 2027 calendar, the same for every scenario.
+* **Load (`python -m negem.loadmodel`):** an ordinary least-squares model of EIA-930 ISO-NE hourly
+  demand (net of behind-the-meter solar, like ISO-NE's net energy for load) on hourly
+  temperature hinges by time of day, the previous 24 h mean temperature, solar radiation by
+  hour, hour x day type (weekday, Saturday, Sunday/holiday), month and a trend. Fitted on
+  2022-2024 and tested on 2025: 4.8% hourly MAPE, 3.8% daily-peak MAPE, -0.4% energy bias.
+  The final model is refitted on 2022-2025. `heat_elec_mult` scales the heating part of the load
+  (prediction minus prediction with temperatures floored at 60 F).
+* **Wind and solar:** the same turbine power curves and radiation scaling as the live model.
+  Only about a third of EIA-860M solar is metered by ISO-NE as generation (the rest is on
+  distribution systems and nets out of load), so solar is scaled to EIA-930's 2025 solar output;
+  hydro energy budgets are scaled to EIA-930's 2025 hydro output.
+* **Gas:** LDC demand = 0.62 + 0.050 x HDD (Bcf/d), the slope calibrated to the IMM's winter 2025 gas price; 3.45 Bcf/d firm pipeline, 0.70 Bcf/d LNG,
+  1.1 Bcf/d LDC peak-shaving. The first pipeline band sits $0.35 below Henry Hub, since Algonquin
+  has traded at a discount outside winter with Appalachian supply.
+* **Imports:** New York offers and bids carry the RGGI CO2 cost of a New York gas unit.
+
+## 5. 2025 backcast and how it is scored
+
+The backcast runs on 2025's actual weather, actual EIA-930 hourly load, and actual daily Henry Hub
+spot and New York Harbor ULSD prices (EIA). `python -m negem.backcast` then compares it with:
+
+* ISO-NE day-ahead LMPs for every hour of 2025, Internal Hub and the eight load zones;
+* ISO-NE generation by fuel (EIA-930);
+* New England gas prices by season from the IMM's 2025 Quarterly Markets Reports (Winter $13.58,
+  Spring $3.40, Summer $3.29, Fall $3.07/MMBtu; annual $6.27). No free daily citygate series
+  exists (EIA's republished ICE gas files stop in 2017), so gas is scored by season.
+
+Results are in `results/backcast_2025/scorecard.json` and on the app's Overview tab.
+
+## 6. Monte Carlo (`python -m negem.stochastic`)
+
+The deterministic runs treat forced outages as an expected derate. The Monte Carlo instead lets
+every unit fail and be repaired at random, as a two-state Markov chain whose long-run unavailable
+share equals its EFOR, with a mean time to repair by technology (nuclear 168 h, steam 72 h,
+combined cycle 48 h, peaker 24 h). Each draw also uses a different historical weather year
+(2005-2025) with load from the fitted load model. The January-March window is run once per
+weather year and summarized as P10 / median / P90, with loss-of-load hours, unserved energy,
+reserve shortage hours and the lowest oil inventory.
+
+## 7. Unit net revenues
+
+`results/*/unit_margins.csv` reports, per unit and in $/kW-yr: the energy margin (revenue at zonal
+LMPs minus fuel, CO2 and VOM), reserve revenue (reserves held x the reserve shadow price) and
+capacity revenue (Forward Capacity Auction clearing price x an approximate obligation of
+Pmax x (1 - EFOR)). Calendar-year capacity prices blend the two commitment periods: 2025 uses
+FCA 15 ($2.611/kW-month) and FCA 16 ($2.591); 2027 uses FCA 17 ($2.590) and FCA 18 ($3.580).
+
+## 8. Remaining limitations
+
+* **Zonal, not nodal.** The eight zones now carry losses, and ISO-NE's interface limits stand in
+  for contingency-constrained transfers, but a nodal DC-OPF needs ISO-NE's network model, which
+  is Critical Energy Infrastructure Information and not public.
+* **Cost-based offers.** Units offer at fuel + CO2 + VOM; real offers add markups, intraday gas
+  premiums and opportunity costs, and since March 2025 the day-ahead market also clears ancillary
+  services. The backcast shows the result: off-peak and median hours match closely, but evening
+  peaks and the coldest months are priced too low (see the scorecard).
+* **Gas price scored by season only**, because no free daily citygate price is published.
+* **Operating parameters are technology defaults**, not unit-specific bids; capacity obligations
+  are approximated from Pmax and EFOR rather than actual capacity supply obligations.
