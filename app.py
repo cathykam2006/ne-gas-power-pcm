@@ -72,15 +72,19 @@ html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp butt
 .hero a.gh:focus-visible {{ outline: 3px solid #F7B48A; outline-offset: 2px; }}
 .hero a.gh svg {{ width: 16px; height: 16px; }}
 
-/* Tabs: pinned while scrolling */
+/* Tabs: pinned while scrolling; they wrap onto a second row instead of scrolling out of view */
 .stApp [data-testid="stTabs"] [role="tablist"] {{ position: sticky; top: 3.75rem; z-index: 50; background: rgba(255,255,255,.96);
-  backdrop-filter: blur(6px); gap: 0; padding-top: 6px; border-bottom: 1px solid var(--line); }}
-.stApp [data-testid="stTabs"] [role="tab"] {{ min-height: 44px; padding: 0 7px; border-radius: 8px 8px 0 0; color: var(--muted); }}
-.stApp [data-testid="stTabs"] [role="tab"] p {{ font-size: 14px; font-weight: 500; }}
+  backdrop-filter: blur(6px); gap: 2px 0; padding-top: 6px; border-bottom: 1px solid var(--line);
+  flex-wrap: wrap; overflow: visible !important; }}
+.stApp [data-testid="stTabs"] [role="tablist"] > div {{ flex-wrap: wrap; overflow: visible !important; }}
+.stApp [data-testid="stTabs"] [role="tab"] {{ min-height: 40px; padding: 0 9px; border-radius: 8px 8px 0 0; color: var(--muted);
+  flex: 0 0 auto; box-shadow: inset 0 -3px 0 transparent; }}
+.stApp [data-testid="stTabs"] [role="tab"] p {{ font-size: 14px; font-weight: 500; white-space: nowrap; }}
 .stApp [data-testid="stTabs"] [role="tab"]:hover {{ color: var(--ink); background: var(--paper); }}
-.stApp [data-testid="stTabs"] [role="tab"][aria-selected="true"] {{ color: var(--cu-dk); }}
+.stApp [data-testid="stTabs"] [role="tab"][aria-selected="true"] {{ color: var(--cu-dk); box-shadow: inset 0 -3px 0 var(--cu); }}
 .stApp [data-testid="stTabs"] [role="tab"][aria-selected="true"] p {{ font-weight: 600; }}
-.stApp [data-baseweb="tab-highlight"] {{ background-color: var(--cu) !important; height: 3px; }}
+/* the sliding underline is positioned for a single row, so the selected tab draws its own */
+.stApp [data-baseweb="tab-highlight"], .stApp [data-baseweb="tab-border"] {{ display: none !important; }}
 
 /* Section headings */
 .stApp h3 {{ color: var(--ink); font-weight: 600; letter-spacing: -.01em; padding-left: 12px;
