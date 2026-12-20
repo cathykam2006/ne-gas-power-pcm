@@ -1,55 +1,55 @@
 {
- "run_at": "2026-12-19 15:56 UTC",
- "run_date": "2026-12-19",
+ "run_at": "2026-12-20 10:48 UTC",
+ "run_date": "2026-12-20",
  "window": [
-  "2026-12-12",
-  "2026-12-25"
+  "2026-12-13",
+  "2026-12-26"
  ],
- "load_ratio": 1.0125,
+ "load_ratio": 1.0129,
  "oil_price": 25.02,
  "metrics": {
   "hours": 168,
-  "hourly_mae": 11.74,
-  "hourly_bias": 10.97,
-  "hourly_corr": 0.327,
-  "daily_mae": 10.97,
-  "actual_avg": 37.25,
-  "load_mape_pct": 3.42,
-  "track_days_scored": 40,
-  "track_day_ahead_mae": 9.62
+  "hourly_mae": 13.23,
+  "hourly_bias": 12.44,
+  "hourly_corr": 0.306,
+  "daily_mae": 12.44,
+  "actual_avg": 37.06,
+  "load_mape_pct": 4.03,
+  "track_days_scored": 41,
+  "track_day_ahead_mae": 9.99
  },
  "sources": {
   "weather (Open-Meteo)": {
    "ok": true,
-   "at": "2026-12-19 15:56 UTC",
-   "last_ok": "2026-12-19 15:56 UTC"
+   "at": "2026-12-20 10:48 UTC",
+   "last_ok": "2026-12-20 10:48 UTC"
   },
   "ISO-NE day-ahead LMPs": {
    "ok": true,
-   "at": "2026-12-19 15:56 UTC",
-   "last_ok": "2026-12-19 15:56 UTC"
+   "at": "2026-12-20 10:48 UTC",
+   "last_ok": "2026-12-20 10:48 UTC"
   },
   "NYMEX Henry Hub futures": {
    "ok": true,
-   "at": "2026-12-19 15:56 UTC",
-   "last_ok": "2026-12-19 15:56 UTC"
+   "at": "2026-12-20 10:48 UTC",
+   "last_ok": "2026-12-20 10:48 UTC"
   },
   "ISO-NE load and fuel mix (EIA-930)": {
    "ok": false,
    "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-   "at": "2026-12-19 15:56 UTC",
+   "at": "2026-12-20 10:48 UTC",
    "last_ok": "2026-12-18 16:49 UTC"
   },
   "Henry Hub spot (EIA)": {
    "ok": false,
    "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-   "at": "2026-12-19 15:56 UTC",
+   "at": "2026-12-20 10:48 UTC",
    "last_ok": "2026-12-18 16:49 UTC"
   },
   "Heating oil / ULSD spot (EIA)": {
    "ok": false,
    "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-   "at": "2026-12-19 15:56 UTC",
+   "at": "2026-12-20 10:48 UTC",
    "last_ok": "2026-12-18 16:49 UTC"
   }
  }
