@@ -1,35 +1,35 @@
 {
  "weather (Open-Meteo)": {
   "ok": true,
-  "at": "2026-12-23 12:18 UTC",
-  "last_ok": "2026-12-23 12:18 UTC"
+  "at": "2026-12-23 17:56 UTC",
+  "last_ok": "2026-12-23 17:56 UTC"
  },
  "ISO-NE day-ahead LMPs": {
   "ok": true,
-  "at": "2026-12-23 12:18 UTC",
-  "last_ok": "2026-12-23 12:18 UTC"
+  "at": "2026-12-23 17:56 UTC",
+  "last_ok": "2026-12-23 17:56 UTC"
  },
  "NYMEX Henry Hub futures": {
   "ok": true,
-  "at": "2026-12-23 12:18 UTC",
-  "last_ok": "2026-12-23 12:18 UTC"
+  "at": "2026-12-23 17:56 UTC",
+  "last_ok": "2026-12-23 17:56 UTC"
  },
  "ISO-NE load and fuel mix (EIA-930)": {
   "ok": false,
   "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-  "at": "2026-12-23 12:18 UTC",
+  "at": "2026-12-23 17:56 UTC",
   "last_ok": "2026-12-18 16:49 UTC"
  },
  "Henry Hub spot (EIA)": {
   "ok": false,
   "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-  "at": "2026-12-23 12:18 UTC",
+  "at": "2026-12-23 17:56 UTC",
   "last_ok": "2026-12-18 16:49 UTC"
  },
  "Heating oil / ULSD spot (EIA)": {
   "ok": false,
   "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-  "at": "2026-12-23 12:18 UTC",
+  "at": "2026-12-23 17:56 UTC",
   "last_ok": "2026-12-18 16:49 UTC"
  }
 }
