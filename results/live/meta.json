@@ -1,55 +1,55 @@
 {
- "run_at": "2026-12-22 18:00 UTC",
- "run_date": "2026-12-22",
+ "run_at": "2026-12-23 12:18 UTC",
+ "run_date": "2026-12-23",
  "window": [
-  "2026-12-15",
-  "2026-12-28"
+  "2026-12-16",
+  "2026-12-29"
  ],
- "load_ratio": 1.014,
+ "load_ratio": 1.0136,
  "oil_price": 25.02,
  "metrics": {
   "hours": 168,
-  "hourly_mae": 18.12,
-  "hourly_bias": 17.93,
-  "hourly_corr": 0.367,
-  "daily_mae": 17.93,
-  "actual_avg": 36.32,
-  "load_mape_pct": 4.14,
+  "hourly_mae": 20.33,
+  "hourly_bias": 20.3,
+  "hourly_corr": 0.217,
+  "daily_mae": 20.3,
+  "actual_avg": 36.87,
+  "load_mape_pct": 4.22,
   "track_days_scored": 44,
   "track_day_ahead_mae": 10.71
  },
  "sources": {
   "weather (Open-Meteo)": {
    "ok": true,
-   "at": "2026-12-22 18:00 UTC",
-   "last_ok": "2026-12-22 18:00 UTC"
+   "at": "2026-12-23 12:18 UTC",
+   "last_ok": "2026-12-23 12:18 UTC"
   },
   "ISO-NE day-ahead LMPs": {
    "ok": true,
-   "at": "2026-12-22 18:00 UTC",
-   "last_ok": "2026-12-22 18:00 UTC"
+   "at": "2026-12-23 12:18 UTC",
+   "last_ok": "2026-12-23 12:18 UTC"
   },
   "NYMEX Henry Hub futures": {
    "ok": true,
-   "at": "2026-12-22 18:00 UTC",
-   "last_ok": "2026-12-22 18:00 UTC"
+   "at": "2026-12-23 12:18 UTC",
+   "last_ok": "2026-12-23 12:18 UTC"
   },
   "ISO-NE load and fuel mix (EIA-930)": {
    "ok": false,
    "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-   "at": "2026-12-22 18:00 UTC",
+   "at": "2026-12-23 12:18 UTC",
    "last_ok": "2026-12-18 16:49 UTC"
   },
   "Henry Hub spot (EIA)": {
    "ok": false,
    "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-   "at": "2026-12-22 18:00 UTC",
+   "at": "2026-12-23 12:18 UTC",
    "last_ok": "2026-12-18 16:49 UTC"
   },
   "Heating oil / ULSD spot (EIA)": {
    "ok": false,
    "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-   "at": "2026-12-22 18:00 UTC",
+   "at": "2026-12-23 12:18 UTC",
    "last_ok": "2026-12-18 16:49 UTC"
   }
  }
