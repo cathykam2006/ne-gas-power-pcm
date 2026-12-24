@@ -1,55 +1,55 @@
 {
- "run_at": "2026-12-23 17:56 UTC",
- "run_date": "2026-12-23",
+ "run_at": "2026-12-24 12:26 UTC",
+ "run_date": "2026-12-24",
  "window": [
-  "2026-12-16",
-  "2026-12-29"
+  "2026-12-17",
+  "2026-12-30"
  ],
- "load_ratio": 1.0136,
+ "load_ratio": 1.0123,
  "oil_price": 25.02,
  "metrics": {
   "hours": 168,
-  "hourly_mae": 20.4,
-  "hourly_bias": 20.37,
-  "hourly_corr": 0.22,
-  "daily_mae": 20.37,
-  "actual_avg": 36.87,
-  "load_mape_pct": 4.22,
-  "track_days_scored": 44,
+  "hourly_mae": 22.6,
+  "hourly_bias": 22.6,
+  "hourly_corr": 0.334,
+  "daily_mae": 22.6,
+  "actual_avg": 35.92,
+  "load_mape_pct": 4.03,
+  "track_days_scored": 45,
   "track_day_ahead_mae": 10.71
  },
  "sources": {
   "weather (Open-Meteo)": {
    "ok": true,
-   "at": "2026-12-23 17:56 UTC",
-   "last_ok": "2026-12-23 17:56 UTC"
+   "at": "2026-12-24 12:25 UTC",
+   "last_ok": "2026-12-24 12:25 UTC"
   },
   "ISO-NE day-ahead LMPs": {
    "ok": true,
-   "at": "2026-12-23 17:56 UTC",
-   "last_ok": "2026-12-23 17:56 UTC"
+   "at": "2026-12-24 12:25 UTC",
+   "last_ok": "2026-12-24 12:25 UTC"
   },
   "NYMEX Henry Hub futures": {
    "ok": true,
-   "at": "2026-12-23 17:56 UTC",
-   "last_ok": "2026-12-23 17:56 UTC"
+   "at": "2026-12-24 12:25 UTC",
+   "last_ok": "2026-12-24 12:25 UTC"
   },
   "ISO-NE load and fuel mix (EIA-930)": {
    "ok": false,
    "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-   "at": "2026-12-23 17:56 UTC",
+   "at": "2026-12-24 12:25 UTC",
    "last_ok": "2026-12-18 16:49 UTC"
   },
   "Henry Hub spot (EIA)": {
    "ok": false,
    "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-   "at": "2026-12-23 17:56 UTC",
+   "at": "2026-12-24 12:25 UTC",
    "last_ok": "2026-12-18 16:49 UTC"
   },
   "Heating oil / ULSD spot (EIA)": {
    "ok": false,
    "error": "EIA refused the API key (HTTP 403): check the EIA_API_KEY secret",
-   "at": "2026-12-23 17:56 UTC",
+   "at": "2026-12-24 12:25 UTC",
    "last_ok": "2026-12-18 16:49 UTC"
   }
  }
